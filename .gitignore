@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+*.log
+Thumbs.db
+.DS_Store
+*.blend
+*.fbx
+*.uasset
+*.uproject
+*.jfif
+*.jpg
+*.jpeg
+*.JPEG
+*.heic
+*.MOV
+*.mov
+
+# game pictures of the parks
+!assets/parks/*.jpg

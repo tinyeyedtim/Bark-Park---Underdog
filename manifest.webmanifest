@@ -1,0 +1,19 @@
+{
+  "id": "/BarkParkUnderdog/",
+  "name": "Bark Park: Underdog",
+  "short_name": "Underdog",
+  "description": "An open city for skateboarding dogs. For computer and phone.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1d1830",
+  "theme_color": "#1d1830",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
