@@ -9,8 +9,8 @@ export let AREA = null, DROP = null, LANE = null; const spot2 = { x: 0, z: 0 };
 export const within = (x, z, m = 0) => { if (!AREA) return x >= -X + m && x <= X - m && z >= -Z + m && z <= Z - m; for (const r of AREA) if (x >= r[0] + m && x <= r[1] - m && z >= r[2] + m && z <= r[3] - m) return true; return false; };
 export function nearest(x, z, m = 0, o = spot2) { if (within(x, z, m)) { o.x = x; o.z = z; return o; } let bd = 1e9; for (const r of AREA || [[-X, X, -Z, Z]]) { const a = Math.max(r[0] + m, Math.min(r[1] - m, x)), b = Math.max(r[2] + m, Math.min(r[3] - m, z)), d = Math.hypot(a - x, b - z); if (d < bd) { bd = d; o.x = a; o.z = b; } } return o; }   // the closest place inside the park
 let PACE = null, lay = null;    // PACE: faster spots. lay: the slope that new pieces are built on
-export const PARKS = { downtown: 'Downtown' };
-export const pace = (x, z) => PACE ? PACE(x, z) : 1;
+export const PARKS = { downtown: 'Downtown Barkston' };
+export const pace = (x, z, vx = 0) => PACE ? PACE(x, z, vx) : 1, setPace = f => { PACE = f; };   // vx: how fast you go to the right, for spots that are only faster in one direction
 export const C = { floor: '#efc2a4', cream: '#f6ead2', slate: '#7f9db4', slate2: '#5d7a99', wood: '#d9a877', wood2: '#c98f63', peach: '#f59a73', plum: '#7b5f7d', orange: '#ff8a2b', pink: '#ff4f9a', teal: '#27c4b6', yellow: '#ffd23e', brick: '#b8553f', ink: '#1d1830', white: '#fff6e6', steel: '#8fa3b5', leaf: '#e59a35' };
 
 /* ---------- profile parts ---------- */
@@ -48,7 +48,7 @@ export class Geo {
 const features = [];
 // Journey only. decks: floors above the path, solid from above and open from below. walls: panels to ride along. gaps: jumps that pay a bonus
 export const decks = [], walls = [], gaps = [];
-export const rails = [];      // things you can grind: { pts:[[x,y,z]..], closed, kind }
+export const rails = [];      // things you can grind: { pts:[[x,y,z]..], closed, kind, near }. near(x, z): only from there, so you cannot grab one through a wall
 const rail = (kind, pts, o = {}) => { if (lay) pts = pts.map(p => [p[0], p[1] + lay(p[0], p[2]), p[2]]); const r = { kind, pts, closed: false, ...o }; const n = r.closed ? pts.length : pts.length - 1; r.segs = []; r.len = 0;
   for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); r.segs.push({ a, b, L, s: r.len, d: [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L] }); r.len += L; } rails.push(r); return r; };
 const bend = (pts, n = 3) => { for (let k = 0; k < n; k++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], m = t => a.map((v, j) => v + (b[j] - v) * t); if (i) o.push(m(.25)); if (i < pts.length - 2) o.push(m(.75)); } o.push(pts[pts.length - 1]); pts = o; } return pts; };   // round off the corners of a path
@@ -191,7 +191,7 @@ export const addPark = (id, fn) => { BUILD[id] = fn; };
 export function setPark(o) { X = o.X; Z = o.Z; rim = o.rim ?? 9; LOOK = { back: 0, front: 0, side: 0, base: 0, lot: -4, ...o.look }; LETTERS = o.letters || LETTERS; BONE = o.bone || null; SPAWN = o.spawn; MENU = o.menu || { x: SPAWN.x, z: 0 }; }
 let INDEX = null; const CUT = 8;   // a long course is cut into short stretches, so finding the ground only looks at the pieces close by
 function indexCourse() { INDEX = Array.from({ length: Math.ceil(2 * X / CUT) + 1 }, () => []); for (const f of features) { const a = f.x0 ?? f.ox, b = f.x1 ?? f.ox + f.pr.W; for (let i = Math.max(0, Math.floor((a + X) / CUT)); i <= Math.min(INDEX.length - 1, Math.floor((b + X) / CUT)); i++) INDEX[i].push(f); } }
-export { Extrude, Pyramid, rail, features, line, flat, arcUp, arcDown, bend, box, boxEdges };
+export { Extrude, Radial, Pyramid, join, rail, features, line, flat, arcUp, arcDown, bend, box, boxEdges };
 export const setLay = f => { lay = f; }, DRAW = {};   // DRAW: a park that draws everything round its pieces by itself
 const FALL = CFG.gravity;
 export function loadPark(id) { CFG.gravity = FALL; parkId = BUILD[id] ? id : 'downtown'; features.length = rails.length = decks.length = walls.length = gaps.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = AREA = DROP = LANE = null; BONE = null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }

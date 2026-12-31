@@ -7,7 +7,7 @@ touch = what in ('buttons', 'minimal'); fails = []; n = 0; err = []
 VEC = {'none': (0, 0), 'left': (-1, 0), 'right': (1, 0), 'up': (0, 1), 'down': (0, -1), 'upleft': (-1, 1), 'upright': (1, 1), 'downleft': (-1, -1), 'downright': (1, -1)}
 SETUP = """([kind,a])=>{const {sk,combo,input}=SKATE;if(!window.H){window.H=1;const c=combo.on,o=sk.on;combo.on=(t,e)=>{if(t==='trick')L.push(e.name);c(t,e)};sk.on=(t,e)=>{L.push('*'+t);o(t,e)}}
  combo.reset();window.L=[];sk.rand=()=>.5;const go=(x,z,dx,dz,v)=>{sk.reset({x,z,dx,dz});sk.vel.copy(sk.f).multiplyScalar(v)};
- if(kind==='air'){go(-56.5,16,0,-1,5);sk.mode='air';sk.airT=.1;sk.popped=true;sk.pos.y=4;sk.vel.set(0,a||9,-4)} if(kind==='ground')go(-56.5,16,0,-1,8); if(kind==='rail')go(11.4,16.8,1,0,8.5); if(kind==='flat')go(-56.5,16,0,-1,6); if(kind==='ramp')go(-83.75,8,-1,0,11.5); if(kind==='wall'){go(-56.6,14,-1,0,8);sk.mode='air';sk.airT=.1;sk.popped=true;sk.pos.y=3.9;sk.vel.set(-7,4.5,-2.5)} if(a==='full')combo.meter=1;input.events.length=0}"""
+ if(kind==='air'){go(-56.5,16,0,-1,5);sk.mode='air';sk.airT=.1;sk.popped=true;sk.pos.y=4;sk.vel.set(0,a||9,-4)} if(kind==='ground')go(-56.5,16,0,-1,8); if(kind==='rail')go(3.4,44.6,1,0,8.5); if(kind==='flat')go(-56.5,16,0,-1,6); if(kind==='ramp')go(-94.75,8,-1,0,11.5); if(kind==='wall'){go(-56.6,14,-1,0,8);sk.mode='air';sk.airT=.1;sk.popped=true;sk.pos.y=3.9;sk.vel.set(-7,4.5,-2.5)} if(a==='full')combo.meter=1;input.events.length=0}"""
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio']); ctx = b.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2, is_mobile=True, has_touch=True) if touch else b.new_context(viewport={'width': 960, 'height': 540})
     ctx.add_init_script("if(!localStorage.getItem('underdog-prefs-v1'))localStorage.setItem('underdog-prefs-v1','%s')" % json.dumps({'scheme': what if touch else 'buttons', 'dog': dog}))
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     if not mini: setup('air', 13); face('upleft'); wait(20); tap('flip'); wait(480); tap('grab', 40); tap('grab', 120); face('none'); wait(80); n += 1; ev("document.getElementById('pop').textContent") == T['SECRET']['name'] or fails.append('secret ' + str(ev('L')))
     for d in R:
         setup('rail')
-        if d == 'slide': ev("()=>{const s=SKATE.sk;s.reset({x:22,z:13.9,dx:.3,dz:.95});s.vel.copy(s.f).multiplyScalar(9)}"); wait(170)
+        if d == 'slide': ev("()=>{const s=SKATE.sk;s.reset({x:34,z:41.7,dx:.3,dz:.95});s.vel.copy(s.f).multiplyScalar(9)}"); wait(170)
         else: wait(190); face(d); wait(25)
         tap('grind'); face('none'); wait(170); check(R[d]['name'], d)
     if not mini: setup('rail'); wait(200); tap('grind'); wait(220); tap('flip'); tap('grab'); wait(120); L = ev("L.filter(x=>x[0]!=='*')"); n += 1; (len(L) >= 2 and L[0] != L[1]) or fails.append('change grind ' + str(L))
@@ -113,7 +113,7 @@ with sync_playwright() as p:
         setup('ground'); down('nollie'); wait(300); up('nollie'); wait(60); check(M['nollie']); wait(900)
         setup('ground'); tap('switch'); wait(60); n += 1; ev('SKATE.sk.sw') or fails.append('switch stance')
         setup('air', 10); down('fast'); wait(620); up('fast'); wait(900); L = ev('L'); n += 1; any(x in L for x in ('360', '540', '720')) or fails.append('fast spin ' + str(L))
-        setup('ramp'); until("SKATE.sk.mode==='air'"); wait(60); tap('nollie'); wait(900); n += 1; ev('SKATE.sk.pos.x') < -90.5 or fails.append('climb over ' + str(ev('SKATE.sk.pos.y')))
+        setup('ramp'); until("SKATE.sk.mode==='air'"); wait(60); tap('nollie'); wait(900); n += 1; ev('SKATE.sk.pos.x') < -101.5 or fails.append('climb over ' + str(ev('SKATE.sk.pos.y')))
     for k, (kind, a) in {'flip': ('air', 13), 'grab': ('air', 10), 'grind': ('rail', 'full')}.items():
         if mini and k == 'flip': continue
         S = T['SPECIALS'][k]; setup(kind, a); ev('()=>{SKATE.combo.meter=1}'); wait(60 if kind == 'rail' else 10); face(S['seq'][0]); wait(40); face(S['seq'][1]); wait(40)

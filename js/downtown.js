@@ -1,12 +1,13 @@
-// Downtown: one big map. The Old Kibble Works (the warehouse) in the west, downtown in the middle, Good Boy University in the east, the river in the south.
-// S: height of the streets above the riverwalk. T: height of the terrace above the streets. The warehouse is traced from the owner's picture: wx and wz turn a place on it into metres.
+// Downtown Barkston: one big map. The Old Kibble Works (the warehouse) in the west, downtown in the middle, Good Boy University in the east, the river in the south.
+// S: height of the streets above the riverwalk. T: height of the terrace above the streets. The warehouse is traced from the owner's picture: wx and wz turn a place on it into metres. DEEP: the halfpipe and all behind it stand this much further west than in the picture, so there is a big open hall between the landing ramp and the back wall.
 import { CFG } from './config.js';
 import * as T from '../lib/three.min.js';
-import { C, M, X, Z, Extrude, Pyramid, features, rails, decks, rail, line, flat, arcUp, arcDown, bend, box, boxEdges, setLay, setPark, addPark, loadPark, DRAW } from './park.js';
+import { C, M, X, Z, Extrude, Radial, Pyramid, join, features, rails, decks, rail, line, flat, arcUp, arcDown, bend, box, boxEdges, setLay, setPark, setPace, addPark, loadPark, DRAW } from './park.js';
 const D2 = Math.PI / 180;
-const DT = { lean: 5, wid: 12, edge: .35, hi: 5.4, high: 12, S: 2.4, T: 2.4, tone: 'warm', holes: [] };
+export const DT = { lean: 5, wid: 12, edge: .35, hi: 5.4, high: 12, S: 2.4, T: 2.4, tone: 'warm', holes: [], back: 1.4 };
 const LEV = y => Object.assign(() => y, { gx: 0 });
-const wx = U => -60 - U * .125, wz = V => (215 - V) * .125;
+const DEEP = 11, wx = U => -60 - U * .125 - (U >= 100 ? DEEP : 0), wz = V => (215 - V) * .125;
+const DOOR = [-10, -19], TAXI = { x: -80, z: -14.5, top: 1.95, run: 5.6, roof: 1.4, half: 2 }, CRATES = [[-62.9, -23.6, 8, 1.9]];   // DOOR: where the way out is in the back wall. TAXI: middle, height of the planks, length of each ramp, half the roof, half the width
 /* ---------- what is solid ---------- */
 // Everything here is a tall piece of ground: you bounce off it, slide along it or ride the wall. tall: the camera stays on your side of it
 export const TALL = [];
@@ -24,18 +25,25 @@ const STAND = { x: 148, z: 4, r: 24.1 };
 const LOFT = { x0: wx(222) - 4.2, x1: wx(222) + 4.2, z0: wz(62) - 3, z1: wz(62) + 3, y: DT.S + 5.55 };
 function loft() { const { x0, x1, z0, z1, y } = LOFT, k = 0, from = y - .2; decks.push({ x0, x1, z0, z1, y, k }, { x0, x1, z0: z1 - .2, z1: z1 + .1, y: y + 2.6, k, from }, { x0: x0 - .1, x1: x0 + .2, z0, z1, y: y + 2.6, k, from }, { x0: x1 - .2, x1: x1 + .1, z0, z1, y: y + .9, k, from }); rail('ledge', [[x0, y, z0], [x1, y, z0]]); rail('ledge', [[x1, y + .9, z0], [x1, y + .9, z1]]); }
 // where you can begin
-export const STARTS = { warehouse: { x: -118, z: -.3, dx: 1, dz: 0, name: 'Kibble Works' }, downtown: { x: -10.6, z: -26, dx: 0, dz: 1, name: 'Downtown' }, college: { x: 75.4, z: -43.6, dx: 0, dz: 1, name: 'University' } };
+export const STARTS = { warehouse: { x: -129, z: -.3, dx: 1, dz: 0, name: 'Kibble Works' }, downtown: { x: -10.6, z: -26, dx: 0, dz: 1, name: 'Downtown' }, college: { x: 75.4, z: -43.6, dx: 0, dz: 1, name: 'University' } };
 export const beginAt = k => STARTS[k] || STARTS.warehouse;
-function solids() { const S = DT.S, Y = S + DT.T, H = S + DT.high, w = (x0, z0, x1, z1, top = H) => solid(Math.min(x0, x1) - .25, Math.max(x0, x1) + .25, Math.min(z0, z1) - .25, Math.max(z0, z1) + .25, top), xw = wx(380), xe = wx(0), xj = wx(50), zs = wz(0), zn = wz(430), zj = wz(280), rx = DT.roomX, ex = wx(492), ez = wz(388), px = wx(275);
-  w(xw, zs, xe, zs); w(xe, zs, xe, 3); w(xe, -5, xe, zj); w(xe, zj, xj, zj); w(xj, zj, xj, zn); w(xj, zn, px, zn); w(xw, zs, xw, 8); w(xw, 8, rx, 8); w(rx, 8, rx, -7); w(rx, -7, ex, -7); w(ex, -7, ex, ez); w(ex, ez, px, ez); w(px, ez, px, zn);
-  for (const [u, v] of [[60, 70], [290, 70], [290, 262], [120, 262]]) solid(wx(u) - .23, wx(u) + .23, wz(v) - .23, wz(v) + .23, H, false);
+function solids() { const S = DT.S, Y = S + DT.T, H = S + DT.high, w = (x0, z0, x1, z1, top = H) => solid(Math.min(x0, x1) - .25, Math.max(x0, x1) + .25, Math.min(z0, z1) - .25, Math.max(z0, z1) + .25, top), xw = wx(380), xe = wx(0), zs = wz(0), zn = wz(430), rx = DT.roomX, ex = wx(492), ez = wz(388), px = wx(275);
+  w(xw, zs, xe, zs); w(xe, zs, xe, DOOR[0]); w(xe, DOOR[1], xe, zn); w(xe, zn, px, zn); w(xw, zs, xw, 8); w(xw, 8, rx, 8); w(rx, 8, rx, -7); w(rx, -7, ex, -7); w(ex, -7, ex, ez); w(ex, ez, px, ez); w(px, ez, px, zn);
+  for (const [u, v] of [[290, 70], [290, 262], [120, 262]]) solid(wx(u) - .23, wx(u) + .23, wz(v) - .23, wz(v) + .23, H, false);
   solid(-54, -34, -46, -36, Y + 17); solid(-18, 2, -46, -35, Y + 14); solid(20, 42, -46, -36, Y + 13); solid(37, 47, -9, 5, S + 12); for (const x of [-15, -11.7, -4.3, -1]) round(x, -33.4, .6, Y + 7); for (const x of [68, 73, 83, 88]) round(x, -44.6, .55, S + 7);
   round(-8, 2, 4.4, S + .55, { ledge: 1, lay: 0 }); round(-8, 2, 1.45, S + 5); round(70, -26.5, 2.6, S + .6, { ledge: 1, lay: 0 }); round(97.5, -33.5, 3.2, S + .5, { ledge: 1, lay: 0 }); round(88, 2.7, 3.1, S + .5, { ledge: 1, lay: 0 }); round(88, 2.7, 1.45, S + 5);
   for (const [l, y] of [[TREES, S], [UPTREES, Y], [LOWTREES.map(x => [x, 36.6]), 0]]) for (const [x, z] of l) { solid(x - 1.3, x + 1.3, z - 1.3, z + 1.3, y + .5); solid(x - .2, x + .2, z - .2, z + .2, y + 3.6, false); }
   for (const [x, z, a] of CARS) { const k = Math.abs(Math.sin(a)) > .5, l = k ? .95 : 2.1, d = k ? 2.1 : .95; solid(x - l, x + l, z - d, z + d, S + 1.15); }
   solid(-29, -11, 24.1, 26.7, S + 3.05, false); for (const z of [24.1, 26.7]) rail('ledge', [[-29, S + 3.05, z], [-11, S + 3.05, z]]);
-  solid(105.5, 126, -38.5, -24, S + 6.4); solid(wx(60) - 2.3, wx(60) + 2.3, wz(186) - 1.7, wz(186) + 1.7, S + 1.9); solid(wx(165) - 1.7, wx(165) + 1.7, wz(312) - 1.5, wz(312) + 1.5, S + .95); solid(wx(66) - 1.5, wx(66) + 1.5, wz(116) - 1.3, wz(116) + 1.3, S + .95);
+  solid(105.5, 126, -38.5, -24, S + 6.4); for (const [x, z] of CRATES) solid(x - 1.7, x + 1.7, z - 1.5, z + 1.5, S + .95);
   { const { x: cx, z: cz, r } = STAND, s = { x0: cx - r, x1: 140, h(x, z, o) { const a = (Math.atan2(z - cz, x - cx) / D2 + 360) % 360; if (a < 108 || a > 262 || (x - cx) ** 2 + (z - cz) ** 2 > r * r || S + 7.1 <= o.h) return false; o.h = S + 7.1; o.gx = o.gz = 0; o.kind = 0; return true; }, mesh() {} }; features.push(s); TALL.push({ x0: cx - 17, x1: 140, z0: cz - 17, z1: cz + 17 }); }
+}
+// the taxi jump: wood ramps up both ends of an old taxi and planks over its roof. The sides stay open, so you see the taxi
+function taxi() {
+  const { x, z, top, run, roof, half } = TAXI, e = M.taxi = new Extrude(x - run - roof, 0, 0, z - half, z + half, [line(0, top, run, { kind: 1 }), flat(top, roof * 2, { kind: 1 }), line(top, 0, run, { kind: 1 })]), cols = ['#d9a877', '#c98f63', '#e6bd8c', '#cf9a6b', '#dcb083'], n = 5, w = half * 2 / n;
+  e.mesh = G => { e.pr.segs.forEach((s, i) => { for (let k = 0; k < n; k++) G.grid(1, 1, (a, b) => ({ ...e.spot(i, a, z - half + w * (k + b)), e: [a * s.len, (1 - a) * s.len, b * w, (1 - b) * w], u: z + w * (k + b), v: s.u0 + a * s.len }), cols[(k * 2 + i) % 5], 1);
+      const m = e.spot(i, .5, z, -.09), t = Math.atan2(s.y1 - s.f(0), s.W); G.add(new T.BoxGeometry(s.len, .15, half * 2 - .02), new T.Matrix4().makeRotationZ(t).setPosition(...m.p), '#8a5a3c', 0); });
+    for (const k of [-1, 1]) for (const q of [-1, 1]) { const a = [z + q * (half - .15)]; for (const u of [2.75, 4.4]) { const y = top * (run + roof - u) / run - .12; G.tube([[x + k * u, 0, a[0]], [x + k * u, y, a[0]]], .07, '#8a5a3c'); } G.tube([[x + k * 2.75, 0, a[0]], [x + k * roof, top - .15, a[0]]], .06, '#8a5a3c'); } };
 }
 function downtown() {
   const S = DT.S, T1 = DT.T, O = { color: C.orange }, W2 = { color: C.wood2 };
@@ -55,12 +63,14 @@ function downtown() {
   { const h = 3.3, a = arcUp(0, h, .85).W, E = DT.edge, xm = wx(190), x0 = xm - DT.wid / 2, x1 = xm + DT.wid / 2; const e = M.whalf = new Extrude(x0 - E, 0, 0, wz(250), wz(70), [flat(h, E, dk), arcDown(0, h, .85, wood), flat(.002, x1 - x0 - 2 * a, wood), arcUp(0, h, .85, wood), flat(h, E, dk)], sd); e.start(1); e.lip(3); const L = DT.lean, bank = { color: C.orange }; new Extrude(x0 - E - L, 0, 0, -3.6, 16.6, [line(0, h, L, bank)], sd); new Extrude(x1 + E + L, 0, 180, -16.6, 3.8, [line(0, h, L, bank)], sd); DT.pipe = [x0 - E, x1 + E, L]; }
   const qp = (ox, oz, yaw, w0, w1, h, d = 1) => { const a = arcUp(0, h, .8, wood).W, c = Math.cos(yaw * D2), s = Math.sin(yaw * D2), e = new Extrude(ox - c * (a + d), oz - s * (a + d), yaw, w0, w1, [arcUp(0, h, .8, wood), flat(h, d, O)], sd); e.lip(0); return e; };
   qp(wx(380), 0, 180, -wz(4), -wz(100), 2.5); qp(wx(380), 0, 180, -11.5, -6.8, 1.8);
-  qp(0, wz(0), 90, 60, 71, 2.3); qp(wx(50), 0, 0, wz(345), wz(284), 2.2); qp(0, wz(430), -90, wx(108), wx(56), 2.2);
+  // the back wall: one long quarter pipe with a round corner, so you can turn round and jump the halfpipe again
+  { const h = 2.6, d = 1, R = 5.6, A = () => arcUp(0, h, .8, wood), W = A().W, xe = wx(0), zs = wz(0), cx = xe - d - R, cz = zs - d - R, back = M.wback = new Extrude(xe - d - W, 0, 0, DOOR[0] + 1.2, cz, [A(), flat(h, d, O)], sd), south = new Extrude(0, zs - d - W, 90, -cx, 80, [A(), flat(h, d, O)], sd), corner = new Radial(cx, cz, R - W, 0, [A()], { box: [cx, xe, cz, zs] }); join(back.lip(0), corner.lip(0), south.lip(0)).near = (x, z) => x < xe && z < zs; }
+  qp(0, wz(430), -90, -88, -67, 2.2);
+  taxi();
   { const H = DT.hi, st = 1 - Math.cos(Math.atan(.62)), f = arcUp(0, 1, st), run = (H - 1) / .62, x = wx(330); M.wroll = new Extrude(x, 0, 180, -5.6, 5.4, [arcUp(0, 1, st, wood), line(1, H, run, wood)], sd); const x2 = x - f.W - run; M.wstart = new Extrude(x2, 0, 180, -8, 7, [flat(H, 11, dk), arcUp(H, 2.5, .8, wood), flat(H + 2.5, 1.2, O)], sd); M.wstart.lip(1); DT.roomX = x2 - 11 - arcUp(0, 2.5, .8).W - 1.2; DT.rollX = x2; }
   { const h = 2.5, h2 = 2.2, a = arcUp(0, h, .8).W, b = arcUp(h, h2, .8).W, x1 = wx(322), x0 = wx(480); const e = M.wplat = new Extrude(x1, 0, 180, -wz(292), -wz(384), [arcUp(0, h, .8, wood), flat(h, x1 - x0 - a - b - 1.2, { color: '#b9b2ac' }), arcUp(h, h2, .8, wood), flat(h + h2, 1.2, O)], sd); e.lip(0); e.lip(2); }
   { const e = new Extrude(wx(214), 0, 0, wz(430), wz(402), [line(0, 1.1, 3.2, O), flat(1.1, 8, dk)], sd); e.side([0, 1], wz(402)); }
   new Extrude(0, wz(378), -90, wx(272), wx(232), [arcUp(0, 1, .2, { color: C.slate2, kind: 0 }), line(1, 3.6, 3.2, { color: C.slate2 })], { side: C.slate });
-  rail('rail', [[wx(26), .55, wz(120)], [wx(26), .55, wz(196)]]); rail('rail', [[wx(196), .55, wz(292)], [wx(250), .55, wz(292)]]);
   /* ---- DOWNTOWN ---- */
   M.terr = box(-56, 48, -46, -20, T1, { side: C.peach, color: C.cream });
   const gs = (x0, x1) => new Extrude(0, -11.2, -90, x0, x1, [line(0, T1 / 2, 3.2, { stairs: 6 }), flat(T1 / 2, 2.4), line(T1 / 2, T1, 3.2, { stairs: 6 })]);
@@ -68,20 +78,21 @@ function downtown() {
   for (const x of [-18.8, -8.4, 2]) { const e = new Extrude(0, -10.8, -90, x, x + .8, [line(.45, T1 / 2 + .45, 3.4, { color: C.teal }), flat(T1 / 2 + .45, 2.4, { color: C.teal }), line(T1 / 2 + .45, T1 + .45, 3.2, { color: C.teal }), flat(T1 + .45, 1.8, { color: C.teal })], { side: C.slate2 }); e.side([0, 1, 2, 3], x); e.side([0, 1, 2, 3], x + .8); }
   for (const x of [-13, -3]) rail('rail', [[x, T1 + .75, -21.6], [x, T1 + .75, -20], [x, T1 / 2 + .75, -16.8], [x, T1 / 2 + .75, -14.4], [x, .75, -11.2], [x, .75, -9.4]], { bent: true });
   for (const [a, b] of [[-27, -19.6], [3.6, 11]]) new Extrude(0, -14, -90, a, b, [line(0, T1, 6, O)]);
-  box(-42, -38, -20, -8, T1, { color: C.teal, side: C.slate2 }); boxEdges(-42, -38, -20, -8, T1, 'we');
+  box(-42, -38, -20, -8, T1, { color: C.teal, side: C.slate2 }); boxEdges(-42, -38, -20, -8, T1, 'we'); new Extrude(-49, 0, 0, -18.5, -10.5, [line(0, T1, 7, O)]);   // straight out of the warehouse door
+ 
   box(-48, -32, -8, 6, T1, { color: '#a9aeb8', side: C.slate2 }); boxEdges(-48, -32, -8, 6, T1, 'nsew'); new Extrude(-55, 0, 0, -5, 1, [line(0, T1, 7, O)]); new Extrude(0, 2.6, 90, 37, 43, [line(T1, T1 + .9, 3.4, { color: C.pink })], { side: C.plum });
-  rail('rail', [[-34.5, T1 + .55, -6], [-34.5, T1 + .55, 3]]); box(-46.5, -45.7, -5, 4, T1 + .45, { side: C.yellow }); boxEdges(-46.5, -45.7, -5, 4, T1 + .45);
-  new Extrude(13.5, 0, 0, -17, -14, [line(0, 1.2, 12.5, O), flat(1.2, 3)]); new Extrude(29, 0, 180, 17, 20, [flat(1.2, 3), line(1.2, T1, 12.5, O)]); rail('rail', [[13.5, .75, -14.2], [26, 1.95, -14.2], [29, 1.95, -14.2]], { bent: true });
+  box(-46.5, -45.7, -5, 4, T1 + .45, { side: C.yellow }); boxEdges(-46.5, -45.7, -5, 4, T1 + .45);
+  new Extrude(13.5, 0, 0, -17, -14, [line(0, 1.2, 12.5, O), flat(1.2, 3)]); new Extrude(29, 0, 180, 17, 20, [flat(1.2, 3), line(1.2, T1, 12.5, O)]);
   for (let i = 0; i < 3; i++) { box(33, 47, -20, -18.2 + i * 1.8, T1 * (3 - i) / 4, { side: C.orange }); rail('ledge', [[33, T1 * (3 - i) / 4, -18.2 + i * 1.8], [47, T1 * (3 - i) / 4, -18.2 + i * 1.8]]); }
   const led = (x0, x1, z0, z1, y = .5, c = C.yellow, up = 0) => { box(x0, x1, z0, z1, up + y, { side: c }); boxEdges(x0, x1, z0, z1, up + y); };
   led(-22, -14, -5.4, -4.6); led(-2, 6, -5.4, -4.6); led(-22, -14, 8, 8.8); led(-2, 6, 8, 8.8);
-  led(14, 21, -10, -9.2, .5, C.slate2); led(19, 27, -7.4, -6.6, .5, C.slate2); new Pyramid(14, 28, -4, 7, 1.05, 3.2); rail('rail', [[14.6, .75, 1.5], [17.4, 1.6, 1.5], [24.6, 1.6, 1.5], [27.4, .75, 1.5]], { bent: true });
+  led(14, 21, -10, -9.2, .5, C.slate2); led(19, 27, -7.4, -6.6, .5, C.slate2); new Pyramid(14, 28, -4, 7, 1.05, 3.2);
   for (const [a, b, c, d] of [[-44, -37, -28, -25], [-30, -23, -31, -30.2], [8, 15, -28, -25], [18, 26, -31, -30.2], [34, 41, -27, -24]]) led(a, b, c, d, .4, d - c > 1 ? C.orange : C.yellow, T1);
   new Extrude(0, -29.5, -90, -15, -1, [line(T1, T1 + 1, 2.6, { stairs: 5 }), flat(T1 + 1, 2.4)]); rail('rail', [[-8, T1 + 1.7, -33], [-8, T1 + 1.7, -32.1], [-8, T1 + .7, -29.5], [-8, T1 + .7, -28]], { bent: true });
   { const a = arcUp(T1, 2, .8).W; const e = new Extrude(0, -34.6 + a, -90, 20, 42, [arcUp(T1, 2, .8), flat(T1 + 2, 1.4, O)]); e.lip(0); }
-  led(-32, -24, 12.8, 15.4, .35, C.orange); led(-4, 4, 14.2, 16.4, .35, C.orange); rail('rail', [[14, .55, 16.8], [32, .55, 16.8]]); new Extrude(-44, 0, 0, 13, 16, [line(0, 1, 2.8, { color: C.pink })], { side: C.plum });
+  led(-32, -24, 12.8, 15.4, .35, C.orange); led(-4, 4, 14.2, 16.4, .35, C.orange); new Extrude(-44, 0, 0, 13, 16, [line(0, 1, 2.8, { color: C.pink })], { side: C.plum });
   box(12, 30, 21, 26.5, 2, { color: '#ffd23e', side: '#c98a2a' }); boxEdges(12, 30, 21, 26.5, 2); new Extrude(6, 0, 0, 21.8, 25.6, [line(0, 2, 6, O)]);
-  led(-36, -10, 20.6, 22.2, .45, C.peach); rail('rail', [[-30, .95, 21.4], [-16, .95, 21.4]]);
+  led(-36, -10, 20.6, 22.2, .45, C.peach);
   /* ---- CAMPUS, traced from the picture ---- */
   led(58.6, 79, 7.9, 8.6, .55); led(58.6, 59.3, -2.2, 8.6, .55); led(78.3, 79, -2.2, 3, .55); led(58.6, 68, -2.2, -1.5, .55); led(71, 79, -2.2, -1.5, .55);
   rail('rail', [[62.6, .8, -.6], [62.6, .8, 7]]); rail('rail', [[67, .8, -.6], [67, .8, 7]]); rail('rail', [[74.6, .5, 1], [74.6, .5, 6.5]]);
@@ -95,6 +106,7 @@ function downtown() {
   solids(); loft(); for (const a of [-3.4, 3.4]) solid(wx(222) + a - .2, wx(222) + a + .2, LOFT.z1 - .6, LOFT.z1 - .2, LOFT.y - .3, false);
   // finding the ground only looks at the pieces close by, so every piece says how far it reaches from left to right
   for (const f of features) if (f.x0 === undefined) { const a = [f.P(0, f.w0), f.P(0, f.w1), f.P(f.pr.W, f.w0), f.P(f.pr.W, f.w1)].map(p => p[0]); f.x0 = Math.min(...a); f.x1 = Math.max(...a); }
+  setPace((x, z, vx) => vx < -3 && x < -60 && x > DT.pipe[1] && z > -6 && z < 19 ? DT.back : 1);   // coming off the back wall you pick up speed, so every dog can jump the halfpipe again
   setPark({ X: 140, Z: 46, rim: 16, look: { back: S + 3, front: 1, side: S + 3, base: 0, lot: -.6 }, bone: [wx(190), S + 9.1, -.3], spawn: STARTS.warehouse, menu: { x: -8, z: 11.6 },
     letters: [['B', wx(190), S + 4.4, wz(240)], ['A', -3, S + 3.2, -15.6], ['R', 21, S + 3.2, 24], ['K', 109, S + 3, .8]] }); return true;
 }
@@ -106,24 +118,27 @@ export function drawDowntown(G) {
   for (const [cx, cz, a, b, r, d] of POOLS) { const R = 10, w = 2.6, N = rr(cx, cz, a, b, r).length, lim = Math.min(a, b) - .3; G.grid(R, N, (i, j) => { const t = i * Math.PI / 2 * .95, off = w * (1 - Math.cos(t)) , y = d * Math.sin(t), o = Math.min(off, lim), pts = rr(cx, cz, a - o, b - o, Math.max(.35, r + (w - r) * 0 - o * .3 + .4)), p = pts[Math.round(j * N) % N], nx = cx - p[0], nz = cz - p[1], l = Math.hypot(nx, nz) || 1, q = Math.cos(t); return { p: [p[0], S - y, p[1]], n: [nx / l * q, Math.sin(t) + .05, nz / l * q], u: j * 26, v: i * 4 }; }, C.slate, 0); G.poly(rr(cx, cz, a - w + .5, b - w + .5, .6), [], S - d + .02, C.slate, 0); G.tube(rr(cx, cz, a, b, r).map(p => [p[0], S + .04, p[1]]), .11, C.yellow, true); }
   // walls with a cap. kind 2 = brick
   const cap = (x0, z0, x1, z1, y0, y1, c = C.brick, k = 2, th = .5) => { const L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L, nx = -dz * th / 2, nz = dx * th / 2; for (const q of [-1, 1]) G.rect([x0 + nx * q, y0, z0 + nz * q], [x1 - x0, 0, z1 - z0], [0, y1 - y0, 0], [nx * q * 2 / th, 0, nz * q * 2 / th], c, k); for (const [x, z, q] of [[x0, z0, -1], [x1, z1, 1]]) G.rect([x - nx, y0, z - nz], [nx * 2, 0, nz * 2], [0, y1 - y0, 0], [dx * q, 0, dz * q], c, 0); put(new T.BoxGeometry(L + th, .25, th + .15), (x0 + x1) / 2, y1 + .1, (z0 + z1) / 2, C.cream, new T.Matrix4().makeRotationY(-Math.atan2(dz, dx)), 0); };
-  const H = DT.high || 9, cut = DT.cut, full = S + H, low = cut ? S + .5 : full, B = DT.tone === 'cold' ? '#6d7480' : C.brick, xw = wx(380), xe = wx(0), xj = wx(50), zs = wz(0), zn = wz(430), zj = wz(280), rx = DT.roomX, wk = 2;
-  cap(xw, zs, xe, zs, S, full, B, wk); cap(xe, zs, xe, 3, S, low, B, wk); cap(xe, -5, xe, zj, S, low, B, wk); if (!cut) cap(xe, 3, xe, -5, S + 5, full, B, wk); cap(xe, zj, xj, zj, S, low, B, wk); cap(xj, zj, xj, zn, S, low, B, wk); cap(xj, zn, wx(275), zn, S, low, B, wk);
+  const H = DT.high || 9, cut = DT.cut, full = S + H, low = cut ? S + .5 : full, B = DT.tone === 'cold' ? '#6d7480' : C.brick, xw = wx(380), xe = wx(0), zs = wz(0), zn = wz(430), rx = DT.roomX, wk = 2;
+  cap(xw, zs, xe, zs, S, full, B, wk); cap(xe, zs, xe, DOOR[0], S, low, B, wk); cap(xe, DOOR[1], xe, zn, S, low, B, wk); if (!cut) cap(xe, DOOR[0], xe, DOOR[1], S + 5, full, B, wk); cap(xe, zn, wx(275), zn, S, low, B, wk);
+  if (!cut) { const t = '#5f9d9a', y = 4.7, q = .262; G.rect([xw, S, zs - q], [xe - xw, 0, 0], [0, y, 0], [0, 0, -1], t, 2); G.rect([wx(275), S, zn + q], [xe - wx(275), 0, 0], [0, y, 0], [0, 0, 1], t, 2); for (const [a, b] of [[DOOR[0], zs], [zn, DOOR[1]]]) G.rect([xe - q, S, a], [0, 0, b - a], [0, y, 0], [-1, 0, 0], t, 2); }   // a band of old teal paint round the hall
   cap(xw, zs, xw, 8, S, full, B, wk); cap(xw, 8, rx, 8, S, full + 2, B, wk); cap(rx, 8, rx, -7, S, full + 2, B, wk); cap(rx, -7, wx(492), -7, S, cut ? S + 5.8 : full + 2, B, wk); cap(wx(492), -7, wx(492), wz(388), S, full, B, wk); cap(wx(492), wz(388), wx(275), wz(388), S, low, B, wk); cap(wx(275), wz(388), wx(275), zn, S, low, B, wk);
   // window strips, beams, trusses
   const win = (x0, z0, x1, z1, y, nx, nz) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 3.2); for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = x0 + (x1 - x0) * t + nx * .3, z = z0 + (z1 - z0) * t + nz * .3, w = 2.3, ax = Math.abs(nz) > .5; const r = (a, b, c, d, o, col) => G.rect(ax ? [x + a, y + c, z + nz * o] : [x + nx * o, y + c, z + a], ax ? [b - a, 0, 0] : [0, 0, b - a], [0, d - c, 0], [nx, 0, nz], col, 3); r(-w / 2 - .12, w / 2 + .12, -.12, 2.12, 0, C.ink); for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) r(-w / 2 + a * w / 3 + .06, -w / 2 + (a + 1) * w / 3 - .06, b + .06, b + .94, .02, (i * 7 + a * 3 + b * 5) % 4 ? '#8fd0dc' : '#ffd98a'); } };
-  win(xw + 1, zs, xe - 1, zs, S + 8.2, 0, -1); win(xw, 25, xw, 9, S + 8.2, 1, 0); win(rx, 6, rx, -6, S + 9.6, 1, 0); win(wx(492), wz(300), wx(492), wz(380), S + 7.6, 1, 0);
+  win(xw + 1, zs, xe - 1, zs, S + 8.2, 0, -1); win(xw, 25, xw, 9, S + 8.2, 1, 0); win(xe, 25, xe, -8, S + 8.8, -1, 0); win(rx, 6, rx, -6, S + 9.6, 1, 0); win(wx(492), wz(300), wx(492), wz(380), S + 7.6, 1, 0);
   const beam = cut ? [] : [22, 12, 2, -8, -18]; for (const z of beam) { G.tube([[xw, full - .4, z], [xe, full - .4, z]], .16, C.ink); G.tube([[xw, full - 1.7, z], [xe, full - 1.7, z]], .1, C.ink); for (let x = xw; x < xe - 3; x += 4) { G.tube([[x, full - 1.7, z], [x + 2, full - .4, z]], .07, C.ink); G.tube([[x + 2, full - .4, z], [x + 4, full - 1.7, z]], .07, C.ink); } }
   if (DT.roof) { const c = '#4a4458', y = full + .1; for (let x = xw - 14; x < xe; x += 7.8) { const x1 = Math.min(xe, x + 5.4); G.rect([x, y, zn], [x1 - x, 0, 0], [0, 0, zs - zn], [0, -1, 0], c, 0); G.rect([x, y + .1, zn], [x1 - x, 0, 0], [0, 0, zs - zn], [0, 1, 0], c, 0); } for (const [a, b] of [[zs, zs - 6], [6, 0], [-10, -16], [zn, zn + 4]]) { G.rect([xw - 14, y, Math.min(a, b)], [xe - xw + 14, 0, 0], [0, 0, Math.abs(a - b)], [0, -1, 0], c, 0); } for (const x of [-72, -84, -98]) for (const z of [-12, 9]) { G.tube([[x, y, z], [x, y - 1.8, z]], .04, C.ink); put(new T.ConeGeometry(.9, .8, 14), x, y - 2.1, z, C.orange); put(new T.SphereGeometry(.35, 10, 8), x, y - 2.5, z, '#fff3b0'); } }
-  for (const [u, v] of [[60, 70], [290, 70], [290, 262], [120, 262]]) put(new T.BoxGeometry(.45, cut ? 5.4 : H, .45), wx(u), S + (cut ? 2.7 : H / 2), wz(v), '#7a3b2c', null, 0);
+  for (const [u, v] of [[290, 70], [290, 262], [120, 262]]) put(new T.BoxGeometry(.45, cut ? 5.4 : H, .45), wx(u), S + (cut ? 2.7 : H / 2), wz(v), '#7a3b2c', null, 0);
   // the secret room over the halfpipe
   { const { x0, x1, z0, z1, y } = LOFT, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, b = (w, h, d, x, yy, z, c, k = 0) => put(new T.BoxGeometry(w, h, d), x, yy, z, c, null, k), W = '#5b4a52'; b(8.4, .3, 6, cx, y - .15, cz, C.wood); b(8.4, 2.6, .2, cx, y + 1.3, z1 - .1, W); b(.2, 2.6, 6, x0 + .1, y + 1.3, cz, W); b(.2, .9, 6, x1 - .1, y + .45, cz, W);
     for (const a of [-3.4, 3.4]) { G.tube([[cx + a, y, z1 - .4], [cx + a, S, z1 - .4]], .2, '#7a3b2c'); G.tube([[cx + a, y + 2.6, z1 - .2], [cx + a, y + 5, z0 - 1]], .2, C.orange); }
     b(3, .45, 1.1, cx - 1.6, y + .3, z1 - .85, C.teal); b(3, .6, .3, cx - 1.6, y + .75, z1 - .4, C.teal); for (const a of [-1.5, 1.5]) b(.3, .75, 1.1, cx - 1.6 + a, y + .4, z1 - .85, C.slate2); b(.9, .5, .4, cx + 1.6, y + .7, z1 - .6, C.ink); b(1.1, .45, .8, cx + 1.6, y + .22, z1 - .6, C.wood2); for (const a of [-.25, .25]) put(new T.CylinderGeometry(.15, .15, .06, 12), cx + 1.6 + a, y + .7, z1 - .82, C.orange, new T.Matrix4().makeRotationX(Math.PI / 2)); }
   // crates and the taxi
   let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; const crate = (x, z, s, y = 0, r = rnd() * 3) => { put(new T.BoxGeometry(s, s, s), x, S + y + s / 2, z, [C.wood, C.wood2, '#e6bd8c'][Math.floor(rnd() * 3)], new T.Matrix4().makeRotationY(r), 0); put(new T.BoxGeometry(s * 1.04, .12, s * 1.04), x, S + y + s * .5, z, '#8a5a3c', new T.Matrix4().makeRotationY(r), 0); };
-  for (const [u, v, n, r] of [[165, 312, 13, 2.9], [66, 116, 7, 2], [60, 186, 6, 2.6]]) for (let i = 0; i < n; i++) { const a = i * 2.4, q = r * Math.sqrt((i + .4) / n); crate(wx(u) + Math.cos(a) * q * 1.25, wz(v) + Math.sin(a) * q, .8 + rnd() * .5, i < 3 && n > 8 ? .95 : 0); }
+  for (const [cx, cz, n, r] of CRATES) for (let i = 0; i < n; i++) { const a = i * 2.4, q = r * Math.sqrt((i + .4) / n); crate(cx + Math.cos(a) * q, cz + Math.sin(a) * q * .8, .8 + rnd() * .4, i < 2 ? .95 : 0); }
   const car = (x, z, ry, c, y = S, cab = C.ink) => { const m = (dx, dy, dz) => at(x + dx * Math.cos(ry) + dz * Math.sin(ry), y + dy, z - dx * Math.sin(ry) + dz * Math.cos(ry), ry); G.add(new T.BoxGeometry(4.2, .8, 1.9), m(0, .75, 0), c, 0); G.add(new T.BoxGeometry(2.2, .75, 1.65), m(-.2, 1.5, 0), cab, 0); G.add(new T.BoxGeometry(2.25, .12, 1.7), m(-.2, 1.92, 0), c, 0); for (const a of [-1.3, 1.3]) for (const b of [-.9, .9]) G.add(new T.CylinderGeometry(.42, .42, .3, 14), m(a, .42, b).multiply(new T.Matrix4().makeRotationX(Math.PI / 2)), C.ink, 3); };
-  car(wx(60), wz(186), .5, C.yellow, S + .9); put(new T.BoxGeometry(1, .4, .5), wx(60), S + 3.1, wz(186), C.white, new T.Matrix4().makeRotationY(.5), 0);
+  { const { x, z, top, half } = TAXI, b = (w, h, d, dx, y, dz, c, k = 0) => put(new T.BoxGeometry(w, h, d), x + dx, S + y, z + dz, c, null, k), Y = '#ffc21a'; b(5, .78, 2.5, 0, .78, 0, Y); b(2.7, .62, 2.3, 0, 1.46, 0, C.ink); for (const a of [-1.3, 0, 1.3]) b(.14, .62, 2.36, a, 1.46, 0, Y); b(5.2, .22, 2.6, 0, .42, 0, C.steel);
+    for (const q of [-1, 1]) { for (let i = 0; i < 16; i++) b(.28, .15, .04, -2.1 + i * .28, .86 + (i % 2) * .15, q * 1.26, i % 2 ? C.ink : C.white, 3); for (const a of [-1.55, 1.55]) { put(new T.CylinderGeometry(.46, .46, .3, 16), x + a, S + .46, z + q * 1.2, C.ink, new T.Matrix4().makeRotationX(Math.PI / 2)); put(new T.CylinderGeometry(.2, .2, .34, 10), x + a, S + .46, z + q * 1.2, C.steel, new T.Matrix4().makeRotationX(Math.PI / 2)); } for (const k of [-1, 1]) put(new T.SphereGeometry(.18, 10, 8), x + k * 2.5, S + .85, z + q * .85, k > 0 ? '#fff3b0' : '#ff3b5c'); 
+      b(2.3, .8, .16, 0, top + .3, q * (half + .1), Y); const L = (p, r) => G.tube(p.map(([u, v]) => [x + q * u, S + top + .3 + v, z + q * (half + .2)]), r || .05, C.ink); L([[-.95, .24], [-.5, .24]]); L([[-.725, .24], [-.725, -.24]]); L([[-.4, -.24], [-.18, .24], [.04, -.24]]); L([[-.3, -.06], [-.06, -.06]]); L([[.16, .24], [.56, -.24]]); L([[.56, .24], [.16, -.24]]); L([[.8, .24], [.8, -.24]]); } }
   // houses
   const house = (x0, x1, z0, z1, y, h, c, clock) => { const w = x1 - x0, d = z1 - z0; G.rect([x0, y, z1], [w, 0, 0], [0, h, 0], [0, 0, 1], c, 5); G.rect([x0, y, z0], [w, 0, 0], [0, h, 0], [0, 0, -1], c, 5); G.rect([x1, y, z0], [0, 0, d], [0, h, 0], [1, 0, 0], c, 5); G.rect([x0, y, z0], [0, 0, d], [0, h, 0], [-1, 0, 0], c, 5); G.rect([x0, y + h, z0], [w, 0, 0], [0, 0, d], [0, 1, 0], C.cream, 0); put(new T.BoxGeometry(w + .7, .6, d + .7), (x0 + x1) / 2, y + h + .1, (z0 + z1) / 2, C.cream, null, 0);
     if (clock) { const cx = (x0 + x1) / 2, cz = z1 - 3.2; put(new T.BoxGeometry(5.4, 7, 5.4), cx, y + h + 3.6, cz, c, null, 2); put(new T.BoxGeometry(6, .5, 6), cx, y + h + 7.2, cz, C.cream, null, 0); put(new T.ConeGeometry(4.2, 5, 4), cx, y + h + 9.9, cz, C.teal, new T.Matrix4().makeRotationY(Math.PI / 4), 3); put(new T.CylinderGeometry(1.9, 1.9, .2, 24), cx, y + h + 4.2, cz + 2.75, C.ink, new T.Matrix4().makeRotationX(Math.PI / 2)); put(new T.CylinderGeometry(1.65, 1.65, .24, 24), cx, y + h + 4.2, cz + 2.78, C.yellow, new T.Matrix4().makeRotationX(Math.PI / 2)); G.tube([[cx, y + h + 4.2, cz + 2.95], [cx, y + h + 5.3, cz + 2.95]], .1, C.ink); G.tube([[cx, y + h + 4.2, cz + 2.95], [cx + .8, y + h + 4.2, cz + 2.95]], .1, C.ink); } };

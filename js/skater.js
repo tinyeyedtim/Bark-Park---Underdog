@@ -15,7 +15,7 @@ export class Skater {
   get speed() { return this.vel.length(); }
   get grounded() { return this.mode === 'ground'; }
   railNear(range) { let best = null, bd = 1e9; const p = this.pos, G = CFG.grind;
-    for (const r of rails) for (const s of r.segs) { a.fromArray(s.a); b.fromArray(s.b); const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz; const t = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (L2 || 1), 0, 1), x = a.x + dx * t, y = a.y + (b.y - a.y) * t, z = a.z + dz * t, h = Math.hypot(p.x - x, p.z - z), dy = p.y - y;
+    for (const r of rails) if (!r.near || r.near(p.x, p.z)) for (const s of r.segs) { a.fromArray(s.a); b.fromArray(s.b); const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz; const t = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (L2 || 1), 0, 1), x = a.x + dx * t, y = a.y + (b.y - a.y) * t, z = a.z + dz * t, h = Math.hypot(p.x - x, p.z - z), dy = p.y - y;
       if (h > range || dy < -G.below || dy > G.above) continue; const d = h + Math.abs(dy) * .5; if (d < bd) { bd = d; best = { r, s, t: t * s.L, d: h }; } } return best; }
 
   step(dt, inp) { FEET = decks.length ? this.pos.y + (this.mode === 'air' && this.vel.y > 0 ? .05 : .3) : undefined;
@@ -79,7 +79,7 @@ export class Skater {
     v.applyQuaternion(qt.setFromAxisAngle(n, -inp.x * (this.drop ? .25 : 1) * (brake ? CFG.turn.brakeRate : CFG.turn.rate) * D * dt * (this.manual ? .6 : 1)));
     a.copy(UP).multiplyScalar(-CFG.gravity * CFG.slopeGravity).addScaledVector(n, CFG.gravity * CFG.slopeGravity * n.y); v.addScaledVector(a, dt); v.addScaledVector(n, -v.dot(n));
     let s = v.length(); if (s < .02) { v.copy(this.f).addScaledVector(n, -this.f.dot(n)).normalize().multiplyScalar(.02); s = .02; }
-    const cruise = S.cruise * pace(this.pos.x, this.pos.z) * this.dog.speed * (boost ? S.fastBoost : 1), slope = n.y; this.pushing = false; let ns = s;
+    const cruise = S.cruise * pace(this.pos.x, this.pos.z, this.vel.x) * this.dog.speed * (boost ? S.fastBoost : 1), slope = n.y; this.pushing = false; let ns = s;
     if (brake) ns = Math.max(Math.min(s, S.brakeTo), s - S.brakeForce * dt);
     else if (slope > .9 && s < cruise) { ns = Math.min(cruise, s + S.pushAccel * (1 - .55 * s / cruise) * dt); this.pushing = !this.manual && s < cruise * .97; }
     else if (slope > .9 && s > cruise) ns = s - (s - cruise) * S.drag * dt;
