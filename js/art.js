@@ -1,9 +1,11 @@
 // All artwork is painted in code: graffiti, floor paint, skyline, and the ink-and-brush shading.
 import * as T from '../lib/three.min.js';
+import { painted, soft, LITE } from './pictures.js';
 import { C, X, Z, M, Geo, parkId, lotY, sit } from './park.js';
 const INK = C.ink, TAU = Math.PI * 2; let seed = 11; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
-const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const tex = (c, srgb = true, rep = false) => { const t = new T.CanvasTexture(c); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return soft(c); };
+const tex = (paint, srgb = true, rep = false) => { const was = seed; let done = false; const t = painted(() => { const now = seed; if (done) seed = was; const c = paint(); if (done) seed = now; done = true; return c; });   // painted again it looks the same: it starts from the same seed
+  t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
 
 function noiseTexture() { // four kinds of tiling noise in one picture: blotches, streaks, speckle, cracks
   const n = 256, c = canvas(n, n), x = c.getContext('2d'), im = x.createImageData(n, n);
@@ -151,11 +153,11 @@ class Decals extends Geo { patch(ni, nj, f, cell) { const [u, v, w, h] = CELL[ce
   round(e, i, t0, t1, a0, a1, cell, fl) { this.patch(8, 10, (a, b) => sit(e, e.spot(i, a0 + (a1 - a0) * a, t0 + (t1 - t0) * (fl ? 1 - b : b), .015)), cell); } }
 let shared = null, SMALL = false; export let world = null;   // world: sky and far ground. In Journey it travels along with the dog
 export function buildScene(scene, { small = false } = {}) { SMALL = small; U.tNoise.value = noiseTexture(); world = new T.Group(); scene.add(world); scene = world; const lot = new T.Mesh(new T.PlaneGeometry(320, 320), new T.MeshBasicMaterial({ color: '#8a7488' })); lot.rotation.x = -Math.PI / 2; scene.add(lot);
-  const sky = new T.Mesh(new T.CylinderGeometry(150, 150, 120, 40, 1, true), new T.MeshBasicMaterial({ map: tex(skyline()), side: T.BackSide, fog: false, depthWrite: false })); sky.position.y = 45; sky.renderOrder = -2; scene.add(sky); const cap = new T.Mesh(new T.SphereGeometry(180, 16, 8), new T.MeshBasicMaterial({ color: '#2f6fae', side: T.BackSide, fog: false, depthWrite: false })); cap.renderOrder = -3; scene.add(cap);
-  shared = { atlas: tex(muralAtlas(small ? .6 : 1)), lot, sky, cap }; }
+  const sky = new T.Mesh(new T.CylinderGeometry(150, 150, 120, 40, 1, true), new T.MeshBasicMaterial({ map: tex(skyline), side: T.BackSide, fog: false, depthWrite: false })); sky.position.y = 45; sky.renderOrder = -2; scene.add(sky); const cap = new T.Mesh(new T.SphereGeometry(180, 16, 8), new T.MeshBasicMaterial({ color: '#2f6fae', side: T.BackSide, fog: false, depthWrite: false })); cap.renderOrder = -3; scene.add(cap);
+  shared = { atlas: tex(() => muralAtlas(LITE ? .5 : small ? .6 : 1)), lot, sky, cap }; }
 // Big pieces, theme pieces and a few small ones, with some bare wall between them so the big ones stand out.
 export const WALL = { done: false, blank: false };   // the brothers' wall in Big Dog Bowl: only begun, or finished once the story is over. Blank is for the comic
-PAINT.downtown = k => { const pm = SMALL ? 13 : 24 * k, c = canvas(2 * X * pm, 2 * Z * pm), x = c.getContext('2d'); x.scale(pm, pm); x.translate(X, Z); const r = (col, a, b, p, q) => { x.fillStyle = col; x.fillRect(a, p, b - a, q - p); }, disc = (col, a, b, R) => { x.fillStyle = col; x.beginPath(); x.arc(a, b, R, 0, 7); x.fill(); };
+PAINT.downtown = k => { const pm = LITE ? 11 : SMALL ? 13 : 24 * k, c = canvas(2 * X * pm, 2 * Z * pm), x = c.getContext('2d'); x.scale(pm, pm); x.translate(X, Z); const r = (col, a, b, p, q) => { x.fillStyle = col; x.fillRect(a, p, b - a, q - p); }, disc = (col, a, b, R) => { x.fillStyle = col; x.beginPath(); x.arc(a, b, R, 0, 7); x.fill(); };
   const grid = (a, b, p, q, s, col = '#1d183030') => { x.strokeStyle = col; x.lineWidth = .06; x.beginPath(); for (let i = a; i <= b; i += s) { x.moveTo(i, p); x.lineTo(i, q); } for (let j = p; j <= q; j += s) { x.moveTo(a, j); x.lineTo(b, j); } x.stroke(); };
   r(C.floor, -X, X, -Z, Z); r('#d9b48c', -140, -58, -46, 28); r('#93aa55', -140, -62, -46, -28); r(C.cream, -140, 140, 33, 46); grid(-140, 140, 33, 46, 3);
   const F = '#b9a49a'; r(F, -139, -60, -27, 27); grid(-139, -60, -27, 27, 2.4, '#1d183038'); r('#d9b48c', -60, -58.5, -28, 28); r('#6b6880', -60.2, -58.4, -19, -10);
@@ -176,7 +178,7 @@ const DECOR = {
     // the ends of the riverwalk and the campus
     W(-139.75, 2, 37, 1, 0, 6, 'tags'); W(139.75, 2, 36, -1, 0, 6, 'goodboys'); W(134, 4, -45.75, 0, 1, 4.6, 'crewtags'); W(139.75, 4, -34, -1, 0, 4.6, 'kiki'); }
 };
-export const floorTexture = (c, w, d) => { U.tFloor.value?.dispose(); U.tFloor.value = tex(c); U.fSize.value.set(w, d); };
+export const floorTexture = (c, w, d) => { U.tFloor.value?.dispose(); U.tFloor.value = tex(() => c); U.fSize.value.set(w, d); };
 export const muralMesh = dg => { const m = new T.Mesh(dg, paper ||= paperMat()); m.receiveShadow = true; m.renderOrder = 1; return m; };
 export const isSmall = () => SMALL, sceneParts = () => shared;
 export { canvas, tex, paw, bone, crown, words, tennis, Decals, INK };
@@ -186,8 +188,8 @@ export function decals() { // where the murals go in whichever park is loaded
 export function decalGeo(d) { const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.Float32BufferAttribute(d.p, 3)); dg.setAttribute('normal', new T.Float32BufferAttribute(d.n, 3)); dg.setAttribute('uv', new T.Float32BufferAttribute(d.uv, 2)); dg.setIndex(d.i); return dg; }
 let paper = null;   // one material for every park, so the graphics chip only prepares it once
 export function dressPark(group, dg) { // murals and floor paint
-  seed = 11; U.tFloor.value?.dispose(); U.tFloor.value = tex(PAINT[parkId](SMALL ? .8 : 1)); U.fSize.value.set(2 * X, 2 * Z); shared.lot.position.y = lotY();
+  seed = 11; U.tFloor.value?.dispose(); { const paint = PAINT[parkId]; U.tFloor.value = tex(() => paint(SMALL ? .8 : 1)); } U.fSize.value.set(2 * X, 2 * Z); shared.lot.position.y = lotY();
   group.add(muralMesh(dg)); }
 const paperMat = () => toon(new T.MeshLambertMaterial({ map: shared.atlas, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide }));
-export function letterTexture(ch, back = C.pink) { const c = canvas(256, 256), x = c.getContext('2d'); splat(x, 128, 128, 118, back); bubble(x, ch, 124, 122, 170, ['#fff27a', '#ffb02e'], { halo: '#fff6e6', noDrips: true }); return tex(c); }
-export function splatTexture() { const c = canvas(256, 256), x = c.getContext('2d'); splat(x, 128, 128, 100, '#fff', 26); return tex(c); }
+export function letterTexture(ch, back = C.pink) { return tex(() => { const c = canvas(256, 256), x = c.getContext('2d'); splat(x, 128, 128, 118, back); bubble(x, ch, 124, 122, 170, ['#fff27a', '#ffb02e'], { halo: '#fff6e6', noDrips: true }); return c; }); }
+export function splatTexture() { return tex(() => { const c = canvas(256, 256), x = c.getContext('2d'); splat(x, 128, 128, 100, '#fff', 26); return c; }); }

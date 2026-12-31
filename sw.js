@@ -1,6 +1,6 @@
 // Offline play. The internet always comes first, so a new version shows up on the next visit. The kept copy is only used without internet.
 // A new game file is kept by itself the first time it loads. Add it below too, so it is there from the first visit.
-const CACHE = 'underdog-v2';
+const CACHE = 'underdog-v3';
 const FILES = [
   './',
   'assets/comic/barn.webp',
@@ -76,6 +76,7 @@ const FILES = [
   'js/input.js',
   'js/main.js',
   'js/park.js',
+  'js/pictures.js',
   'js/scores.js',
   'js/sets.js',
   'js/skater.js',

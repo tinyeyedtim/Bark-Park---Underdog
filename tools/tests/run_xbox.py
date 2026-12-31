@@ -23,7 +23,7 @@ with sync_playwright() as p:
     ready = lambda pg: (pg.wait_for_function('!!window.SKATE', timeout=30000), pg.wait_for_timeout(2500))
     c, pg = page(); pg.goto(url); ready(pg); i = pg.evaluate(INFO); ok('a computer is not changed', not i['lite'] and i['shadow'] == 4096 and i['aa'] and i['parks'] == 1 and not i['red'], i); c.close()
     c, pg = page(is_mobile=True, has_touch=True); pg.goto(url); ready(pg); i = pg.evaluate(INFO); ok('a phone is not changed', not i['lite'] and i['shadow'] == 2048 and i['parks'] == 1 and not i['red'], i); c.close()
-    c, pg = page(UA); pg.goto(url); ready(pg); i = pg.evaluate(INFO); ok('an Xbox gets the light mode', i['lite'] and i['shadow'] == 2048 and not i['aa'] and i['level'] >= 2 and i['parks'] == 1 and not i['red'], i)
+    c, pg = page(UA); pg.goto(url); ready(pg); i = pg.evaluate(INFO); ok('an Xbox gets the light mode', i['lite'] and i['shadow'] == 1024 and not i['aa'] and i['level'] >= 2 and i['parks'] == 1 and not i['red'], i)
     ok('no offline helper on Xbox', pg.evaluate('navigator.serviceWorker.getRegistrations().then(r=>r.length)') == 0); out and pg.screenshot(path=f'{out}/xbox_menu.png')
     for k in pg.evaluate("[...document.querySelectorAll('#grid button')].map(b=>b.dataset.park)"):
         pg.evaluate("k=>{SKATE.openPark(k);SKATE.begin(true)}", k); pg.wait_for_timeout(500)
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.wait_for_function('!!window.SKATE', timeout=40000); ok('and then the game starts by itself', not pg.evaluate("!!document.getElementById('oops')"))
     pg.reload(); ready(pg); ok('leaving normally is not a crash', not pg.evaluate("!!document.getElementById('oops')")); c.close()
     c, pg = page(); pg.goto(url); ready(pg); pg.evaluate("setTimeout(()=>{throw new Error('test one')});Promise.reject(new Error('test two'));0"); pg.wait_for_timeout(300); t = pg.inner_text('#oops'); ok('errors show in red', 'test one' in t and 'test two' in t); c.close()
-    c, pg = page(UA, "const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:g.call(this,k,...a)}"); pg.goto(url); pg.wait_for_timeout(2500); ok('no WebGL: says so', 'could not start' in pg.inner_text('#load') and 'Error' in pg.inner_text('#oops')); c.close()
+    c, pg = page(UA, "const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)&&!window.OK3D?null:g.call(this,k,...a)}"); pg.goto(url); pg.wait_for_timeout(2500); ok('no WebGL: says so', 'could not start the graphics' in pg.inner_text('#load')); pg.evaluate("window.OK3D=1"); ready(pg); ok('and it starts by itself when 3D is allowed again', pg.evaluate("SKATE.state==='menu'&&document.querySelectorAll('#view').length===1&&document.getElementById('load').classList.contains('gone')")); c.close()
     c, pg = page(UA, "Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}});window.AudioContext=function(){throw new Error('no sound')}"); pg.goto(url); ready(pg); pg.keyboard.press('Enter'); pg.wait_for_timeout(500); ok('blocked saving and sound: still plays', not pg.evaluate(INFO)['red']); c.close(); b.close()
 # names that are only asked for later: written in the code, or put together there
 src = ''.join(open(os.path.join(root, 'js', f), encoding='utf-8').read() for f in os.listdir(os.path.join(root, 'js'))); sw = open(os.path.join(root, 'sw.js'), encoding='utf-8').read()

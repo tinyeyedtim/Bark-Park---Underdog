@@ -2,7 +2,8 @@
 import * as T from '../lib/three.min.js';
 import { CFG, DOGS } from './config.js';
 import { Geo, C } from './park.js';
-import { toon, inkHull, canvas, tex } from './art.js';
+import { toon, inkHull, canvas } from './art.js';
+import { painted } from './pictures.js';
 import { pictured, drawBoard, faceReady } from './decks.js';
 import { Gear, DECK, tint, boardGeo, skinGeo, hatGeo, hatColor, extraGeo, capeGeo, spots, measure, Cloth } from './gear.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = Math.PI / 180, clamp = T.MathUtils.clamp, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -138,7 +139,7 @@ export class DogView {
     this.s = { crouch: 0, tuck: 0, lean: 0, pitch: 0, yaw: 0, look: 0, push: 0, slide: 0, grab: 0, stand: 1 }; this.time = Math.random() * 9; this.pushT = 0; this.q = new T.Quaternion(); this.first = true; this.extra = {}; }
   // put on what was picked in the Style screen. Only what changed is made again
   // boards, wheels and grip tape with a drawn picture. The picture is made once for each dog, when it is first needed
-  paint(g) { const on = pictured(g), k = this.key; if (this.skin) this.skin.visible = on; if (!on) return; if (!this.skin) { const c = canvas(1024, 1024), map = tex(c); map.anisotropy = 4; this.skin = new T.Mesh(new T.BufferGeometry(), toon(new T.MeshLambertMaterial({ map }), { rim: .12, soft: .05 })); this.skin.x = c.getContext('2d'); this.skin.castShadow = false; this.deck.m.add(this.skin); } const s = this.skin, draw = () => { drawBoard(s.x, g, k); s.material.map.needsUpdate = true; }; s.geometry.dispose(); s.geometry = skinGeo(g); draw();
+  paint(g) { const on = pictured(g), k = this.key; if (this.skin) this.skin.visible = on; if (!on) return; if (!this.skin) { const map = painted(() => { const c = canvas(1024, 1024); this.pen = c.getContext('2d'); if (this.drawn) drawBoard(this.pen, this.drawn, k); return c; }); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; this.skin = new T.Mesh(new T.BufferGeometry(), toon(new T.MeshLambertMaterial({ map }), { rim: .12, soft: .05 })); this.skin.castShadow = false; this.deck.m.add(this.skin); } const s = this.skin, draw = () => { drawBoard(this.pen, this.drawn = g, k); s.material.map.needsUpdate = true; }; s.geometry.dispose(); s.geometry = skinGeo(g); draw();
     const again = () => { if (this.worn.deck === g.deck && this.worn.deckc === g.deckc && this.worn.grip === g.grip && this.worn.wheels === g.wheels) draw(); }; if (!document.fonts.check('40px Bowlby')) Promise.all(['40px Bowlby', '40px Sedgwick'].map(f => document.fonts.load(f))).then(again); if (g.deck === 'lost') faceReady(k).then(r => r && again()); }
   dress(g) { const d = this.d, was = this.worn || {}, diff = (...k) => k.some(q => g[q] !== was[q]); this.worn = { ...g }; if (diff('deck', 'deckc', 'grip', 'wheels')) { this.deck.set(boardGeo(d, g)); this.paint(g); } if (diff('hat', 'hatc')) { this.hat.m.visible = g.hat !== 'none'; if (g.hat !== 'none') this.hat.set(hatGeo(g.hat, this.fit, hatColor(g, d.color))); } if (diff('extra') && g.extra && g.extra !== 'none') this.more.set(extraGeo(g.extra, this.spots)); if (diff('cape')) { this.cape.m.visible = g.cape === 'super'; if (g.cape === 'super') this.cape.set(capeGeo(this.spots, d.band || d.color)); } if (diff('band', 'pat')) this.cloth.wear(g.band, g.pat, d.band || d.color, d.band); }
   outline(on) { this.hulls.forEach(h => { h.visible = on; }); }

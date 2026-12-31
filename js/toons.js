@@ -3,7 +3,8 @@
 import { splat, bubble } from './art.js';
 import { COLORS } from './config.js';
 export const INK = '#1d1830', CREAM = '#fff6e6', NEON = '#7dff5a', ROYAL = '#7a35d9', GOLD = '#ffc928';
-const TAU = Math.PI * 2, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+import { soft as inMemory, onRepaint } from './pictures.js';
+const TAU = Math.PI * 2, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return inMemory(c); };
 
 export const CAST = { // ear: flop, fold, point, crop (a boxer: narrow and up). jowl: a boxer, always with an underbite. bark: how high the voice is. fangs: only the bad dogs. dry: no tongue
   jax: { fur: '#dd8747', dark: '#4a2a1c', mask: '#2f1d1b', belly: '#f0b071', toe: '#fff1d6', ear: 'fold', scarf: '#ef2f4a', bark: 1.25 },
@@ -28,7 +29,7 @@ const soft = (x, P, shut = true) => { x.beginPath(); const n = P.length, mid = (
 const ink = (x, fill, w) => { x.lineJoin = x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = w; x.stroke(); if (fill) { x.fillStyle = fill; x.fill(); } };
 const oval = (x, cx, cy, rx, ry, rot, fill, w) => { x.beginPath(); x.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), rot, 0, TAU); if (w) ink(x, fill, w); else { x.fillStyle = fill; x.fill(); } };
 const stroke = (x, P, w, col, lw) => { soft(x, P, false); x.lineCap = x.lineJoin = 'round'; if (lw) { x.strokeStyle = INK; x.lineWidth = w + lw; x.stroke(); } x.strokeStyle = col; x.lineWidth = w; x.stroke(); };
-let DOT = {}; export function dots(col = INK, r = 2.3, gap = 8) { const k = col + r + gap; if (DOT[k]) return DOT[k]; const c = canvas(gap * 2, gap * 2), x = c.getContext('2d'); x.fillStyle = col; for (const [a, b] of [[0, 0], [2, 0], [0, 2], [2, 2], [1, 1]]) { x.beginPath(); x.arc(a * gap, b * gap, r, 0, TAU); x.fill(); } return DOT[k] = x.createPattern(c, 'repeat'); }
+let DOT = {}; onRepaint(() => { DOT = {}; }); export function dots(col = INK, r = 2.3, gap = 8) { const k = col + r + gap; if (DOT[k]) return DOT[k]; const c = canvas(gap * 2, gap * 2), x = c.getContext('2d'); x.fillStyle = col; for (const [a, b] of [[0, 0], [2, 0], [0, 2], [2, 2], [1, 1]]) { x.beginPath(); x.arc(a * gap, b * gap, r, 0, TAU); x.fill(); } return DOT[k] = x.createPattern(c, 'repeat'); }
 
 /* ---------- the face ---------- */
 // turn: -1 looks left, 1 looks right. look: [x, y] of the pupils. eyes: open wide half shut happy angry sad dizzy star. brow: how angry (1) or worried (-1). mouth: smile grin shout smirk frown flat o wobble bite
