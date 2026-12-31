@@ -7,6 +7,9 @@ const D2 = Math.PI / 180;
 export const DT = { lean: 5, wid: 12, edge: .35, hi: 5.4, high: 12, S: 2.4, T: 2.4, tone: 'warm', holes: [], back: 1.4 };
 const LEV = y => Object.assign(() => y, { gx: 0 });
 const DEEP = 11, wx = U => -60 - U * .125 - (U >= 100 ? DEEP : 0), wz = V => (215 - V) * .125;
+// what moves in the story. The tram stands still and the door is open everywhere else
+export const TRAM = { x: -20, home: -20, on: false }, WAREDOOR = { shut: false, x: -60, z0: -19, z1: -10, wall: null };
+export const shutDoor = v => { WAREDOOR.shut = v; const i = TALL.indexOf(WAREDOOR.wall); if (v && i < 0) TALL.push(WAREDOOR.wall); else if (!v && i >= 0) TALL.splice(i, 1); };
 const DOOR = [-10, -19], TAXI = { x: -80, z: -14.5, top: 1.95, run: 5.6, roof: 1.4, half: 2 }, CRATES = [[-62.9, -23.6, 8, 1.9]];   // DOOR: where the way out is in the back wall. TAXI: middle, height of the planks, length of each ramp, half the roof, half the width
 /* ---------- what is solid ---------- */
 // Everything here is a tall piece of ground: you bounce off it, slide along it or ride the wall. tall: the camera stays on your side of it
@@ -14,6 +17,7 @@ export const TALL = [];
 const solid = (x0, x1, z0, z1, top, tall = top > DT.S + 4.5) => { const s = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), h(x, z, o) { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1 || top <= o.h) return false; o.h = top; o.gx = o.gz = 0; o.kind = 0; return true; }, mesh() {} }; features.push(s); if (tall) TALL.push(s); return s; };
 const round = (cx, cz, r, top, o2 = {}) => { features.push({ x0: cx - r, x1: cx + r, h(x, z, o) { if ((x - cx) ** 2 + (z - cz) ** 2 > r * r || top <= o.h) return false; o.h = top; o.gx = o.gz = 0; o.kind = 0; return true; }, mesh() {} }); if (o2.ledge) rail('ledge', Array.from({ length: 28 }, (_, i) => [cx + Math.cos(i / 28 * 6.2832) * r, top - (o2.lay || 0), cz + Math.sin(i / 28 * 6.2832) * r]), { closed: true }); };
 const POOLS = [[109.6, -17.4, 3.9, 3.9, 1.3, 2], [98.6, -6.8, 3.7, 3.7, 1.3, 2]], WALL = 2.6;   // middle, half sizes, corner, depth. WALL: how far the curved side reaches in
+export const inPool = (x, z) => POOLS.some(p => poolIn(p, x, z) > .15);
 const poolIn = (p, x, z) => { const qx = Math.abs(x - p[0]) - p[2] + p[4], qz = Math.abs(z - p[1]) - p[3] + p[4]; return p[4] - Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) - Math.min(Math.max(qx, qz), 0); };   // metres in from the edge
 const poolY = (p, x, z) => { const d = poolIn(p, x, z); if (d <= 0) return DT.S; const c = 1 - Math.min(1, d / WALL) * .96; return DT.S - p[5] * Math.sqrt(1 - c * c); };
 function floor() { const S = DT.S; features.push({ x0: -140, x1: 140, mesh() {}, h(x, z, o) { if (z > 28) return false; let y = S, gx = 0, gz = 0; for (const p of POOLS) if (poolIn(p, x, z) > 0) { const e = .01; y = poolY(p, x, z); gx = (poolY(p, x + e, z) - poolY(p, x - e, z)) / (2 * e); gz = (poolY(p, x, z + e) - poolY(p, x, z - e)) / (2 * e); break; } if (y <= o.h) return false; o.h = y; o.gx = gx; o.gz = gz; o.kind = 0; return true; } });
@@ -34,7 +38,8 @@ function solids() { const S = DT.S, Y = S + DT.T, H = S + DT.high, w = (x0, z0, 
   round(-8, 2, 4.4, S + .55, { ledge: 1, lay: 0 }); round(-8, 2, 1.45, S + 5); round(70, -26.5, 2.6, S + .6, { ledge: 1, lay: 0 }); round(97.5, -33.5, 3.2, S + .5, { ledge: 1, lay: 0 }); round(88, 2.7, 3.1, S + .5, { ledge: 1, lay: 0 }); round(88, 2.7, 1.45, S + 5);
   for (const [l, y] of [[TREES, S], [UPTREES, Y], [LOWTREES.map(x => [x, 36.6]), 0]]) for (const [x, z] of l) { solid(x - 1.3, x + 1.3, z - 1.3, z + 1.3, y + .5); solid(x - .2, x + .2, z - .2, z + .2, y + 3.6, false); }
   for (const [x, z, a] of CARS) { const k = Math.abs(Math.sin(a)) > .5, l = k ? .95 : 2.1, d = k ? 2.1 : .95; solid(x - l, x + l, z - d, z + d, S + 1.15); }
-  solid(-29, -11, 24.1, 26.7, S + 3.05, false); for (const z of [24.1, 26.7]) rail('ledge', [[-29, S + 3.05, z], [-11, S + 3.05, z]]);
+  TRAM.x = TRAM.home; TRAM.on = false; features.push({ x0: -60, x1: 16, h(x, z, o) { if (z < 24.1 || z > 26.7 || Math.abs(x - TRAM.x) > 9 || S + 3.05 <= o.h) return false; o.h = S + 3.05; o.gx = o.gz = 0; o.kind = 0; return true; }, mesh() {} }); for (const z of [24.1, 26.7]) rail('ledge', [[-29, S + 3.05, z], [-11, S + 3.05, z]]).near = () => !TRAM.on;
+  WAREDOOR.shut = false; WAREDOOR.wall = { x0: -60.25, x1: -59.75, z0: DOOR[1], z1: DOOR[0] }; features.push({ x0: -60.25, x1: -59.75, h(x, z, o) { if (!WAREDOOR.shut || x < -60.25 || x > -59.75 || z < DOOR[1] || z > DOOR[0] || H <= o.h) return false; o.h = H; o.gx = o.gz = 0; o.kind = 0; return true; }, mesh() {} });
   solid(105.5, 126, -38.5, -24, S + 6.4); for (const [x, z] of CRATES) solid(x - 1.7, x + 1.7, z - 1.5, z + 1.5, S + .95);
   { const { x: cx, z: cz, r } = STAND, s = { x0: cx - r, x1: 140, h(x, z, o) { const a = (Math.atan2(z - cz, x - cx) / D2 + 360) % 360; if (a < 108 || a > 262 || (x - cx) ** 2 + (z - cz) ** 2 > r * r || S + 7.1 <= o.h) return false; o.h = S + 7.1; o.gx = o.gz = 0; o.kind = 0; return true; }, mesh() {} }; features.push(s); TALL.push({ x0: cx - 17, x1: 140, z0: cz - 17, z1: cz + 17 }); }
 }
@@ -152,7 +157,7 @@ export function drawDowntown(G) {
   const tree = (x, z, y = S, h = 3.4) => { put(new T.BoxGeometry(2.6, .5, 2.6), x, y + .25, z, C.cream, null, 0); put(new T.BoxGeometry(2.1, .1, 2.1), x, y + .52, z, '#7aa04a', null, 3); G.tube([[x, y + .4, z], [x + .15, y + h, z]], .17, '#6b4336'); for (let k = 0; k < 4; k++) G.add(new T.IcosahedronGeometry(1 + rnd() * .55, 1), at(x + (rnd() - .5) * 1.5, y + h + .4 + rnd() * 1, z + (rnd() - .5) * 1.5, rnd() * 3), [C.leaf, '#f2b84b', '#d97b35', '#8fb35a'][k % 4], 4); };
   for (const [x, z] of UPTREES) tree(x, z, Y); for (const [x, z] of TREES) tree(x, z); for (const x of LOWTREES) tree(x, 36.6, 0, 3);
   // tram and rails, parked cars
-  put(new T.BoxGeometry(18, 2.5, 2.5), -20, S + 1.6, 25.4, '#2f74c9', null, 0); put(new T.BoxGeometry(17.4, 1, 2.6), -20, S + 2.1, 25.4, '#bfeef5', null, 0); put(new T.BoxGeometry(17.6, .2, 2.3), -20, S + 2.95, 25.4, C.cream, null, 0); for (const z of [24.7, 26.1]) G.tube([[-58, S + .06, z], [10, S + .06, z]], .07, C.ink);
+  for (const z of [24.7, 26.1]) G.tube([[-58, S + .06, z], [10, S + .06, z]], .07, C.ink);
   for (const [x, z, a, c] of CARS) car(x, z, a, C[c] || c);
   // campus: planter, statue, ring, courts, greenhouse, stadium, banners
   put(new T.CylinderGeometry(2.6, 2.6, .6, 28), 70, S + .3, -26.5, C.cream, null, 0); put(new T.CylinderGeometry(2.2, 2.2, .12, 28), 70, S + .62, -26.5, '#7aa04a'); G.add(new T.IcosahedronGeometry(1.2, 1), at(70, S + 1.3, -26.5), '#8fb35a', 4);
@@ -173,5 +178,7 @@ export function drawDowntown(G) {
   return G;
 }
 
+// the tram by itself, with its middle at 0, so it can drive
+export function tramGeo(G) { const S = DT.S, put = (w, h, d, y, c) => G.add(new T.BoxGeometry(w, h, d), new T.Matrix4().setPosition(0, S + y, 25.4), c, 0); put(18, 2.5, 2.5, 1.6, '#2f74c9'); put(17.4, 1, 2.6, 2.1, '#bfeef5'); put(17.6, .2, 2.3, 2.95, C.cream); return G; }
 DRAW.downtown = drawDowntown; addPark('downtown', o => { TALL.length = 0; if (downtown()) o.index(); });
 loadPark('downtown');

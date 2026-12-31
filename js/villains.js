@@ -26,6 +26,9 @@ export const CAST = { // dog, coat, clothes, skates, poses and how many pictures
 const DECKPOSES = { wait: ['wait', 8], cheer: ['cheer', 6], sad: ['sad', 1] };
 export const rivalKey = k => { const id = 'deck_' + k; CAST[id] ||= { ...(k === 'king' || k === 'duke' ? { ...CAST[k], sign: false } : k === 'athena' ? { dog: 'husky', coat: 'own', gear: { hat: 'halo', band: 'yellow' }, size: 1.08, board: true } : { dog: k, coat: 'own', gear: {}, size: 1, board: true }), poses: DECKPOSES, deck: true }; return id; };
 
+// the dogs of both teams, standing on the map with a mission. who: their name in crew.js
+export const crewKey = (who, dog, gear, size = 1) => { const id = 'crew_' + who, n = window.LITE ? 4 : 6; CAST[id] ||= { dog, coat: 'own', gear, size, board: true, deck: true, poses: { wait: ['wait', n], cheer: ['cheer', n] } }; return id; };
+
 const mat = (o = {}) => toon(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .2, soft: .08, ...o });
 function paint(K, coat, k) { if (coat === 'own') return new T.BufferAttribute(Float32Array.from({ length: K.count * 3 }, (_, i) => Math.min(1, K.getComponent(i / 3 | 0, i % 3) * [k.r, k.g, k.b][i % 3])), 3); // keep the nose, eyes and tongue; everything else becomes one colour, with the old light and dark still in it
   const n = K.count, C = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const r = K.getX(i), g = K.getY(i), b = K.getZ(i), l = r * .3 + g * .6 + b * .1, red = r > .3 && b > g * .75 && g < r * .5, q = Math.min(1, Math.sqrt(l) * 1.1); if (red) C.set([r, g, b], i * 3); else if (coat === 'black') C.set([.018 + q * .05, .017 + q * .046, .026 + q * .075], i * 3); else l < .012 ? C.set([r, g, b], i * 3) : C.set([.56 + q * .34, .55 + q * .34, .56 + q * .36], i * 3); }

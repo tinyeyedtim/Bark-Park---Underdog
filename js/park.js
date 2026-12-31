@@ -193,6 +193,9 @@ let INDEX = null; const CUT = 8;   // a long course is cut into short stretches,
 function indexCourse() { INDEX = Array.from({ length: Math.ceil(2 * X / CUT) + 1 }, () => []); for (const f of features) { const a = f.x0 ?? f.ox, b = f.x1 ?? f.ox + f.pr.W; for (let i = Math.max(0, Math.floor((a + X) / CUT)); i <= Math.min(INDEX.length - 1, Math.floor((b + X) / CUT)); i++) INDEX[i].push(f); } }
 export { Extrude, Radial, Pyramid, join, rail, features, line, flat, arcUp, arcDown, bend, box, boxEdges };
 export const setLay = f => { lay = f; }, DRAW = {};   // DRAW: a park that draws everything round its pieces by itself
+// the story puts pieces down while you play: a wooden ramp, the ramps round the fountain. make() builds them as usual. geo(): their shape. remove(): they are gone again
+export function addPieces(make) { const f0 = features.length, r0 = rails.length; make(); const mine = features.slice(f0), edges = rails.slice(r0); for (const f of mine) if (f.x0 === undefined) { const a = [f.P(0, f.w0), f.P(0, f.w1), f.P(f.pr.W, f.w0), f.P(f.pr.W, f.w1)].map(p => p[0]); f.x0 = Math.min(...a); f.x1 = Math.max(...a); } indexCourse();
+  return { geo() { const G = new Geo(); for (const f of mine) { const k0 = G.k.length; f.mesh(G); if (f.base) for (let i = k0; i < G.k.length; i++) G.p[i * 3 + 1] += f.base(G.p[i * 3], G.p[i * 3 + 2]); } return G.build(); }, remove() { for (const [L, M1] of [[features, mine], [rails, edges]]) for (const q of M1) { const i = L.indexOf(q); if (i >= 0) L.splice(i, 1); } indexCourse(); } }; }
 const FALL = CFG.gravity;
 export function loadPark(id) { CFG.gravity = FALL; parkId = BUILD[id] ? id : 'downtown'; features.length = rails.length = decks.length = walls.length = gaps.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = AREA = DROP = LANE = null; BONE = null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
 

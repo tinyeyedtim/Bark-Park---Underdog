@@ -1,6 +1,6 @@
 # Credits
 
-The dogs, parks, comic, drawings, boards and most sound effects were made for this game. Everything below was made by other people and is free to use.
+The dogs, parks, comic, drawings, boards and most sound effects were made for this game. The people were made for our own racing game and dressed up again for this one. Everything below was made by other people and is free to use.
 
 ## Music
 

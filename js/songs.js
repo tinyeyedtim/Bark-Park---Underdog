@@ -13,7 +13,11 @@ export const SONGS = {
 // one song goes round and round. More songs take turns, and the next visit starts with the next one
 export const PLAYS = {
   menu: ['funky', 'stylish', 'flip'],
-  downtown: ['punk', 'blood', 'jams', 'funky', 'grip', 'pyro', 'stylish', 'dubs', 'groovy', 'neon', 'sewer', 'surf', 'bap', 'dope', 'illest', 'stake', 'soul', 'road', 'phonk', 'flip', 'sunny', 'pocket', 'funked', 'propulsion', 'trance', 'riding', 'topgun']   // every song, until each part of the city gets its own
+  both: Object.keys(SONGS),   // 2 Players: two dogs are in two places, so every song
+  // each part of the city has its own: punk and grit in the warehouse, hip hop downtown, sunny funk and electronic at the University
+  downtown: ['stylish', 'bap', 'dope', 'illest', 'road', 'soul', 'flip', 'stake', 'funky'],
+  warehouse: ['punk', 'blood', 'grip', 'surf', 'phonk', 'dubs', 'pyro', 'sewer', 'jams'],
+  college: ['sunny', 'pocket', 'funked', 'groovy', 'riding', 'propulsion', 'trance', 'neon', 'topgun']
 };
 // the songs for the comic scenes: { scene: 'song' }
-export const SCENE_SONGS = {};
+export const SCENE_SONGS = { van: 'neon', buckets: 'grip', last: 'jams', pick: 'funky', picked: 'riding', start: 'sunny', credit: 'stake', score: 'surf' };
