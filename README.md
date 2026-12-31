@@ -1,5 +1,7 @@
 # Bark Park: Underdog
 
+**Play now: https://tinyeyedtim.github.io/Bark-Park---Underdog/**
+
 An open city for skateboarding dogs. Runs in a modern browser on a computer or phone. Being built: the first map is done, the career story comes later.
 
 ## Play
