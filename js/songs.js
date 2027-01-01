@@ -17,7 +17,11 @@ export const PLAYS = {
   // each part of the city has its own: punk and grit in the warehouse, hip hop downtown, sunny funk and electronic at the University
   downtown: ['stylish', 'bap', 'dope', 'illest', 'road', 'soul', 'flip', 'stake', 'funky'],
   warehouse: ['punk', 'blood', 'grip', 'surf', 'phonk', 'dubs', 'pyro', 'sewer', 'jams'],
+  // the stops of the tour
+  barkcelona: ['sunny', 'groovy', 'surf', 'pocket', 'funked', 'jams', 'riding'], barklin: ['trance', 'propulsion', 'neon', 'phonk', 'dubs', 'grip', 'sewer'], pawstralia: ['surf', 'riding', 'sunny', 'topgun', 'punk', 'flip', 'jams'],
+  howleans: ['soul', 'bap', 'funky', 'pocket', 'stake', 'funked', 'dope'], barktopia: ['punk', 'blood', 'pyro', 'grip', 'topgun', 'surf', 'phonk', 'jams'],
   college: ['sunny', 'pocket', 'funked', 'groovy', 'riding', 'propulsion', 'trance', 'neon', 'topgun']
 };
 // the songs for the comic scenes: { scene: 'song' }
-export const SCENE_SONGS = { van: 'neon', buckets: 'grip', last: 'jams', pick: 'funky', picked: 'riding', start: 'sunny', credit: 'stake', score: 'surf' };
+export const SCENE_SONGS = { van: 'neon', buckets: 'grip', last: 'jams', pick: 'funky', picked: 'riding', start: 'sunny', credit: 'stake', score: 'surf',
+  bridge: 'sunny', room: 'groovy', trade: 'stake', others: 'trance', cat: 'propulsion', swap: 'pocket', bangkollar: 'dubs', beach: 'surf', almost: 'riding', tape: 'phonk', worst: 'jams', baddogs: 'soul', bill: 'bap', call: 'stake', catcher: 'grip', top: 'topgun', onerun: 'blood', result: 'neon', realtape: 'soul', bath: 'sunny', thanks: 'punk', letters: 'groovy' };

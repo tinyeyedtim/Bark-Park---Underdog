@@ -179,6 +179,8 @@ const DECOR = {
     W(-139.75, 2, 37, 1, 0, 6, 'tags'); W(139.75, 2, 36, -1, 0, 6, 'goodboys'); W(134, 4, -45.75, 0, 1, 4.6, 'crewtags'); W(139.75, 4, -34, -1, 0, 4.6, 'kiki'); }
 };
 export const floorTexture = (c, w, d) => { U.tFloor.value?.dispose(); U.tFloor.value = tex(() => c); U.fSize.value.set(w, d); };
+export { PAINT, DECOR };
+export const mood = (sky, lot) => { shared.sky.material.color.set(sky?.tint || '#ffffff'); shared.cap.material.color.set(sky?.cap || '#2f6fae'); shared.lot.material.color.set(lot || '#8a7488'); };   // each map can have its own sky and far ground
 export const muralMesh = dg => { const m = new T.Mesh(dg, paper ||= paperMat()); m.receiveShadow = true; m.renderOrder = 1; return m; };
 export const isSmall = () => SMALL, sceneParts = () => shared;
 export { canvas, tex, paw, bone, crown, words, tennis, Decals, INK };

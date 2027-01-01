@@ -6,16 +6,16 @@ import { DT, TRAM, shutDoor } from './downtown.js';
 import { toon, inkHull, letterTexture, canvas, tex, splat, paw } from './art.js';
 import { thing } from './goals.js';
 const S = DT.S, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), at = (x, y, z, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Group().rotation.set(rx, ry, rz)).setPosition(x, y, z);
-let mat, ink; function shape(make, thick = .035) { const G = new Geo(); make(G); const g = G.build(), m = new T.Mesh(g, mat ||= toon(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .15 })); m.castShadow = true; if (thick) m.add(new T.Mesh(g, ink ||= inkHull(thick))); return m; }
+let mat, ink; export function shape(make, thick = .035) { const G = new Geo(); make(G); const g = G.build(), m = new T.Mesh(g, mat ||= toon(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .15 })); m.castShadow = true; if (thick) m.add(new T.Mesh(g, ink ||= inkHull(thick))); return m; }
 // a line of [radius, height] points turned round into a shape, like a pot on a wheel
-function turned(L, n) { const p = [], ix = []; for (let i = 0; i <= n; i++) for (const [r, y] of L) p.push(r * Math.sin(i / n * 6.28319), y, r * Math.cos(i / n * 6.28319)); const m = L.length; for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; ix.push(a, a + 1, b, b, a + 1, b + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix); g.computeVertexNormals(); return g; }
+export function turned(L, n) { const p = [], ix = []; for (let i = 0; i <= n; i++) for (const [r, y] of L) p.push(r * Math.sin(i / n * 6.28319), y, r * Math.cos(i / n * 6.28319)); const m = L.length; for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; ix.push(a, a + 1, b, b, a + 1, b + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix); g.computeVertexNormals(); return g; }
 const LEVEL = Object.assign(() => S, { gx: 0 }), O = { color: C.orange };
 export const SWITCH = V(-60.75, S + 5, -6.6), BELL = V(-5.4, S + 5, -15.2), PLAZA = [-8, 2];
 export const BALLS = [[-80, S + 3.7, -14.5], [-61.7, S + 4, 8], [-75, S + 4, 25.1], [-88.7, S + 4.9, 1], [-76, S + 3.6, -25.1]];
 export const HOOPS = [[-78, 6], [-73, -2], [-69, -9]];
 // walls that need paint: the middle of the spot, and which way the wall looks
 export const TAGS = [{ p: [-59.7, S + 2.2, 7], n: [1, 0] }, { p: [36.98, S + 2.2, 3.3], n: [-1, 0] }, { p: [45.3, S + 2.2, 5.03], n: [0, 1] }, { p: [-52.2, S + DT.T + 2.2, -35.97], n: [0, 1] }, { p: [22.5, S + DT.T + 3.7, -36.15], n: [0, 1] }];
-const teamPaint = {}; const paint = t => teamPaint[t] ||= new T.MeshBasicMaterial({ map: tex(() => { const c = canvas(256, 256), x = c.getContext('2d'); splat(x, 128, 128, 116, t === 'none' ? '#fff6e6' : t === 'jax' ? '#ff4a63' : '#3f9bff', 22); if (t !== 'none') paw(x, 128, 124, 150, '#fff6e6'); return c; }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: T.DoubleSide });
+const teamPaint = {}; export const paint = t => teamPaint[t] ||= new T.MeshBasicMaterial({ map: tex(() => { const c = canvas(256, 256), x = c.getContext('2d'); splat(x, 128, 128, 116, t === 'none' ? '#fff6e6' : t === 'jax' ? '#ff4a63' : '#3f9bff', 22); if (t !== 'none') paw(x, 128, 124, 150, '#fff6e6'); return c; }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: T.DoubleSide });
 
 export class Stage {
   constructor(scene, park) { this.scene = scene; this.park = park; this.box = new T.Group(); this.box.visible = false; scene.add(this.box); this.open = 1; this.swing = 0; this.t = 0; this.pieces = {}; this.signs = []; this.make(); }

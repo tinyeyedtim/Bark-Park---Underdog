@@ -4,6 +4,7 @@ import { CAST, INK, CREAM, NEON, GOLD, canvas, path, soft, ink, dog, face, bubbl
 import { soft as inMemory, fit, onRepaint } from './pictures.js';
 import { backdrop, PROPS, forget } from './sets.js';
 import { SCENES, W, H } from './story.js';
+import './story2.js';
 import { bring } from './moving.js';
 const $ = id => document.getElementById(id), ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, clamp = v => Math.max(0, Math.min(1, v)), PAPER = '#fffdf6', M = 130;
 const HEAD = { ride: [.44, -.46], tuck: [.4, -.38], stand: [.46, -.48], proud: [.3, -.72], leap: [.58, -.42], sit: [.12, -.6], point: [.08, -.62], skate: [.46, -.56], fall: [.44, .3], split: [.1, -.36], swing: [.16, -.76], lie: [.42, -.16], run: [.54, -.42], belly: [.44, -.36], legend: [.4, -.62] };

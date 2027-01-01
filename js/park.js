@@ -9,7 +9,7 @@ export let AREA = null, DROP = null, LANE = null; const spot2 = { x: 0, z: 0 };
 export const within = (x, z, m = 0) => { if (!AREA) return x >= -X + m && x <= X - m && z >= -Z + m && z <= Z - m; for (const r of AREA) if (x >= r[0] + m && x <= r[1] - m && z >= r[2] + m && z <= r[3] - m) return true; return false; };
 export function nearest(x, z, m = 0, o = spot2) { if (within(x, z, m)) { o.x = x; o.z = z; return o; } let bd = 1e9; for (const r of AREA || [[-X, X, -Z, Z]]) { const a = Math.max(r[0] + m, Math.min(r[1] - m, x)), b = Math.max(r[2] + m, Math.min(r[3] - m, z)), d = Math.hypot(a - x, b - z); if (d < bd) { bd = d; o.x = a; o.z = b; } } return o; }   // the closest place inside the park
 let PACE = null, lay = null;    // PACE: faster spots. lay: the slope that new pieces are built on
-export const PARKS = { downtown: 'Downtown Barkston' };
+export const PARKS = { downtown: 'Downtown Barkston', barkcelona: 'Barkcelona', barklin: 'Barklin', pawstralia: 'Pawstralia', howleans: 'New Howleans', barktopia: 'Barktopia' };
 export const pace = (x, z, vx = 0) => PACE ? PACE(x, z, vx) : 1, setPace = f => { PACE = f; };   // vx: how fast you go to the right, for spots that are only faster in one direction
 export const C = { floor: '#efc2a4', cream: '#f6ead2', slate: '#7f9db4', slate2: '#5d7a99', wood: '#d9a877', wood2: '#c98f63', peach: '#f59a73', plum: '#7b5f7d', orange: '#ff8a2b', pink: '#ff4f9a', teal: '#27c4b6', yellow: '#ffd23e', brick: '#b8553f', ink: '#1d1830', white: '#fff6e6', steel: '#8fa3b5', leaf: '#e59a35' };
 
@@ -195,7 +195,7 @@ export { Extrude, Radial, Pyramid, join, rail, features, line, flat, arcUp, arcD
 export const setLay = f => { lay = f; }, DRAW = {};   // DRAW: a park that draws everything round its pieces by itself
 // the story puts pieces down while you play: a wooden ramp, the ramps round the fountain. make() builds them as usual. geo(): their shape. remove(): they are gone again
 export function addPieces(make) { const f0 = features.length, r0 = rails.length; make(); const mine = features.slice(f0), edges = rails.slice(r0); for (const f of mine) if (f.x0 === undefined) { const a = [f.P(0, f.w0), f.P(0, f.w1), f.P(f.pr.W, f.w0), f.P(f.pr.W, f.w1)].map(p => p[0]); f.x0 = Math.min(...a); f.x1 = Math.max(...a); } indexCourse();
-  return { geo() { const G = new Geo(); for (const f of mine) { const k0 = G.k.length; f.mesh(G); if (f.base) for (let i = k0; i < G.k.length; i++) G.p[i * 3 + 1] += f.base(G.p[i * 3], G.p[i * 3 + 2]); } return G.build(); }, remove() { for (const [L, M1] of [[features, mine], [rails, edges]]) for (const q of M1) { const i = L.indexOf(q); if (i >= 0) L.splice(i, 1); } indexCourse(); } }; }
+  return { draw(G) { for (const f of mine) { const k0 = G.k.length; f.mesh(G); if (f.base) for (let i = k0; i < G.k.length; i++) G.p[i * 3 + 1] += f.base(G.p[i * 3], G.p[i * 3 + 2]); } }, geo() { const G = new Geo(); this.draw(G); return G.build(); }, remove() { for (const [L, M1] of [[features, mine], [rails, edges]]) for (const q of M1) { const i = L.indexOf(q); if (i >= 0) L.splice(i, 1); } indexCourse(); } }; }
 const FALL = CFG.gravity;
 export function loadPark(id) { CFG.gravity = FALL; parkId = BUILD[id] ? id : 'downtown'; features.length = rails.length = decks.length = walls.length = gaps.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = AREA = DROP = LANE = null; BONE = null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
 
@@ -212,11 +212,13 @@ const wallH = (x, z) => { const L = LOOK; return Math.abs(z) > Z ? (z < 0 ? L.ba
 export const wallTop = (x, z) => AREA && !within(x, z) ? (Math.abs(x) > 12.5 && z < 27 || x < -12.5 ? M.pipe.H(z, x < 0 ? -1 : 1) + .5 : heightAt(nearest(x, z).x, spot2.z) + 1.1) : Math.abs(x) >= X || Math.abs(z) >= Z ? wallH(x, z) : heightAt(x, z);
 
 /* ---------- drawing ---------- */
-export function buildPark() {
-  const G = new Geo(); features.forEach(f => { const k0 = G.k.length; f.mesh(G); if (f.base) for (let i = k0; i < G.k.length; i++) G.p[i * 3 + 1] += f.base(G.p[i * 3], G.p[i * 3 + 2]); });
-  for (const r of rails) { const post = (x, y, z) => G.tube([[x, heightAt(x, z), z], [x, y, z]], .045, C.ink);
+// kind wire: a cable, with nothing under it. none: only a line to grind, something else is drawn there
+export function drawRail(G, r) { if (r.kind === 'wire') return G.tube(r.pts, .06, C.ink); if (r.kind === 'none') return; const post = (x, y, z) => G.tube([[x, heightAt(x, z), z], [x, y, z]], .045, C.ink);
     if (r.kind === 'coping') G.tube(r.pts, .075, C.orange, r.closed); else if (r.kind === 'ledge') G.tube(r.pts, .04, C.steel);
     else { G.tube(r.pts, .075, '#e8344e'); if (r.bent) { const n = Math.round(r.len / 2.3); for (let i = 0; i <= n; i++) { const at = Math.min(r.len - .05, Math.max(.05, i / n * r.len)), s = r.segs.find(s => at <= s.s + s.L), t = (at - s.s) / s.L; post(...s.a.map((v, k) => v + (s.b[k] - v) * t)); } } else for (const s of r.segs) { const n = Math.max(1, Math.round(s.L / 2.2)); for (let i = 0; i <= n; i++) { const t = Math.min(.98, Math.max(.02, i / n)), p = s.a.map((v, k) => v + (s.b[k] - v) * t); post(p[0], p[1], p[2]); } } } }
+export function buildPark() {
+  const G = new Geo(); features.forEach(f => { const k0 = G.k.length; f.mesh(G); if (f.base) for (let i = k0; i < G.k.length; i++) G.p[i * 3 + 1] += f.base(G.p[i * 3], G.p[i * 3 + 2]); });
+  for (const r of rails) drawRail(G, r);
   const fence = (pts, h) => { G.tube(pts.map(p => [p[0], p[1] + h, p[2]]), .035, C.steel); G.tube(pts.map(p => [p[0], p[1] + h * .55, p[2]]), .025, C.steel); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / 1.1)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; G.tube([[x, y, z], [x, y + h, z]], .025, C.steel, false, 5); } } };
   if (M.pipe && !LANE) for (const k of [-1, 1]) fence(Array.from({ length: 21 }, (_, i) => { const P = M.pipe, a = -(P.start || Z) + .1, b = P.end ? k < 0 ? P.end - .1 : 21 : Z - .1, z = a + (b - a) * i / 20; return [k * ((P.out || X) - .15), P.H(z, k), z]; }), .95);
   // brick walls round the park, taller at the back

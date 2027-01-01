@@ -1,0 +1,25 @@
+"""Rides every bed, fan, tunnel, wire and named rail on the new maps, and rolls around to look for places where you get stuck.
+   run_maps.py URL [map ...]"""
+import sys, json
+from concurrent.futures import ThreadPoolExecutor
+from playwright.sync_api import sync_playwright
+URL = sys.argv[1].rstrip('/'); MAPS = sys.argv[2:] or ['barkcelona', 'barklin', 'pawstralia', 'howleans', 'barktopia']
+JS = """async () => { const S = SKATE, w = await import('./js/world.js'), P = await import('./js/park.js'), { LAND, zones } = w, sk = S.sk, out = [], bad = []; S.state !== 'help' && S.show('help'); await new Promise(r => setTimeout(r, 200));
+ const inp = () => ({ x: 0, y: 0, events: [], jump: false, grab: false, touch: true, keyX: 0 }); const run = (n, f) => { for (let i = 0; i < n; i++) { const I = inp(); if (f && f(i, I) === false) return i; sk.bal = 0; if (sk.manual) sk.manual.bal = 0; const q = sk.pos; if (!isFinite(q.x + q.y + q.z)) { bad.push('NaN'); return i; } sk.step(1 / 60, I); if (LAND.on) zones(1 / 60, sk, () => {}); } return n; };
+ const put = (x, y, z, dx, dz, s) => { const l = Math.hypot(dx, dz) || 1; sk.reset({ x, z, dx: dx / l, dz: dz / l }); if (y !== null) { sk.pos.y = y; } sk.vel.set(dx / l * s, 0, dz / l * s); };
+ for (const p of LAND.pads) { let hit = 0, end; const t = p.to; put(p.x - .2, p.y, p.z, t[0] - p.x, t[2] - p.z, 3); if (Math.abs(P.heightAt(p.x, p.z) - p.y) > .3) bad.push(`pad ${p.kind} ${p.x},${p.z}: ground is ${P.heightAt(p.x, p.z).toFixed(1)}, pad ${p.y}`); let up = 0; run(420, i => { if (sk.mode === 'air' && sk.pos.y > p.y + 1.5) up = 1; if (up && sk.mode !== 'air') return false; }); const q = sk.pos, e = Math.hypot(q.x - t[0], q.z - t[2]), ok = up && e < 4 && Math.abs(q.y - t[1]) < 1.2 && sk.mode !== 'bail'; if (!ok) bad.push(`pad ${p.kind} ${p.x},${p.z} -> ${t.map(v => +v.toFixed(1))}: ended ${q.x.toFixed(1)},${q.y.toFixed(1)},${q.z.toFixed(1)} ${sk.mode}`); out.push(ok); }
+ for (const p of LAND.ports) { put(p.x, p.y, p.z, 0, 0, 0); const b = p.to, a = b[2] * Math.PI / 180; const l = [p.x, p.z]; put(p.x, null, p.z, 1, 0, .5); sk.pos.y = p.y ?? sk.pos.y; run(30); const q = sk.pos, ok = Math.hypot(q.x - b[0], q.z - b[1]) < 9 && sk.mode !== 'bail'; if (!ok) bad.push(`tunnel ${l} -> ${b}: ended ${q.x.toFixed(1)},${q.y.toFixed(1)},${q.z.toFixed(1)} ${sk.mode}`); run(60); if (sk.mode === 'bail') bad.push(`tunnel ${l}: falls after coming out`); out.push(ok); }
+ for (const [k, r] of Object.entries(LAND.named).flatMap(([k, r]) => [r].flat().map((q, i) => [k + (i || ''), q]))) { const done = [1, -1].map(d => { const s = d > 0 ? r.segs[0] : r.segs[r.segs.length - 1], a = d > 0 ? s.a : s.b, b = d > 0 ? s.b : s.a, L = s.L, f = Math.min(.9, L * .3) / L, p = a.map((v, i) => v + (b[i] - v) * f); put(p[0], p[1] + .15, p[2], b[0] - a[0], b[2] - a[2], 10); sk.takeoff({ y: 1 }, true); sk.pos.set(p[0], p[1] + .15, p[2]); sk.vel.y = 0; sk.airT = .3; sk.grindCool = 0; sk.grindWant = .3; const go = inp(); sk.bal = 0; sk.step(1 / 60, go); let m = 0, was = sk.pos.clone(); run(1500, () => { if (sk.mode !== 'grind' || (r.closed && m > r.len)) return false; m += sk.pos.distanceTo(was); was.copy(sk.pos); }); return m; }); const ok = Math.max(...done) > r.len * .85 - 2; if (!ok) bad.push(`rail ${k}: ${done.map(v => v.toFixed(0))} of ${r.len.toFixed(0)} m`); out.push(ok); }
+ let stuck = {}, bails = 0, n = 0; const X = P.X, Z = P.Z; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) { const x = (rnd() * 2 - 1) * (X - 4), z = (rnd() * 2 - 1) * (Z - 4), a = rnd() * 6.283; put(x, null, z, Math.cos(a), Math.sin(a), 6); const s = sk.pos.clone(); let far = 0; run(150, (q, I) => { I.x = Math.sin(q / 40 + i) * .6; far = Math.max(far, sk.pos.distanceTo(s)); }); n++; if (far < 1.5) { const k = [Math.round(x), +s.y.toFixed(1), Math.round(z)].join(); stuck[k] = 1; } if (sk.mode === 'bail') bails++; }
+ return { map: S.park, ok: out.filter(Boolean).length, all: out.length, bad, stuck: Object.keys(stuck), bails, tris: S.renderer.info.render.triangles, rails: P.rails.length }; }"""
+def one(m):
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio']); g = b.new_context(viewport={'width': 640, 'height': 400}, service_workers='block').new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:300])); g.on('console', lambda q: q.type == 'error' and '404' not in q.text and er.append(q.text[:400]))
+        try: g.goto(f'{URL}/?q=0&park={m}'); g.wait_for_function('!!window.SKATE', timeout=25000); r = g.evaluate(JS)
+        except Exception as e: r = {'map': m, 'bad': [str(e)[:300]]}
+        b.close(); r['errors'] = er; return r
+with ThreadPoolExecutor(3) as ex: R = list(ex.map(one, MAPS))
+fail = 0
+for m, r in zip(MAPS, R):
+    print(m, {k: v for k, v in r.items() if k not in ('bad', 'stuck')}, 'STUCK', r.get('stuck')); [print('   BAD', q) for q in r['bad']]; fail += len(r['bad']) + len(r['errors']) + (r['map'] != m)
+sys.exit(bool(fail))

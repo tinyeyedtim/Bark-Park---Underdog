@@ -24,6 +24,9 @@ export const CREW = {
   phil: { name: 'Phil Barkera', dog: 'labrador', band: 'blue', hat: 'cap', hatc: 'green' },
   // the people: punks who hang around the skaters. They never skate. Rusty and Granny Riot are the old ones, Crumbs and Scab the kids
   rusty: { name: 'Rusty Nails', person: true }, vicky: { name: 'Vicky Volume', person: true }, knuckles: { name: 'Knuckles', person: true }, crumbs: { name: 'Crumbs', person: true }, granny: { name: 'Granny Riot', person: true }, static: { name: 'Static', person: true }, scab: { name: 'Scab', person: true },
+  // the friends you meet on the tour, and one cat
+  toro: { name: 'Toro', beast: true }, joey: { name: 'Joey', beast: true }, purrsley: { name: 'Reginald Purrsley', beast: true },
+  gumbo: { name: 'Gumbo', dog: 'beagle', band: 'purple', hat: 'bucket', hatc: 'black', size: 1.1 }, surf: { name: 'Surf Pup', dog: 'jackrussell', band: 'teal', hat: 'none', hatc: 'own' }, mayor: { name: 'Mayor Biscuit', dog: 'labrador', band: 'purple', hat: 'none', hatc: 'own' },
   spaniel: { name: 'Eric Spaniel', dog: 'jackrussell', band: 'yellow', hat: 'back', hatc: 'pink' } };
 
 /* ---------- how they are drawn in the comic ---------- */
@@ -50,10 +53,12 @@ const faces = {}; export function portrait(who, look = {}) { if (CREW[who]?.pers
 /* ---------- lines while you skate ---------- */
 export const CHEER = {
   jax: ['That\'s my pup!', 'Nice one!'], judge: ['Pretty!', 'I\'d clap, but I\'m on wheels.'], tony: ['Steady.', 'I\'ve done that one. Yours was better.'], bob: ['Higher.', 'The sky says hi.'], rodney: ['Technically impossible. Well done.', 'I have notes. Good notes.'],
-  mike: ['YES!', 'I\'M PROUD AND HUNGRY!'], chad: ['Smooth.', 'That had a beat to it.'], bam: ['Do it again but worse!', 'Ha! Do my dad next!'], pawston: ['Clean.', 'Are you going to finish that?'], weepup: ['Small trick. I like small things.'], paulie: ['Needs more fire!', 'I\'d have done it backwards!'], phil: ['Lovely, dear!', 'Drink some water!'] };
+  mike: ['YES!', 'I\'M PROUD AND HUNGRY!'], chad: ['Smooth.', 'That had a beat to it.'], bam: ['Do it again but worse!', 'Ha! Do my dad next!'], pawston: ['Clean.', 'Are you going to finish that?'], weepup: ['Small trick. I like small things.'], paulie: ['Needs more fire!', 'I\'d have done it backwards!'], phil: ['Lovely, dear!', 'Drink some water!'],
+  toro: ['OLÉ!', 'Beautiful! No cape at all!'], joey: ['Good on ya!', 'Nearly as high as me, mate!'], gumbo: ['That swings.', 'Play it again, pup.'], spaniel: ['I taught them that.', 'Was anyone filming? No? Then it didn\'t happen.'] };
 export const OUCH = {
   jax: ['Shake it off. Literally.', 'One more. You\'ve got one more.'], judge: ['Did the ground win?'], tony: ['Walk it off. Sorry. Roll it off.'], bob: ['The ground is also nice.'], rodney: ['Correct. Until the end.'], mike: ['FALLING IS JUST SKATING DOWN!'], chad: ['Happens to the cool ones.'],
   bam: ['Your shoelace is untied! You don\'t wear shoes!'], pawston: ['Be the butter, not the toast.'], weepup: ['Floor. Rude.'], paulie: ['AGAIN!'], phil: ['Did you eat enough today?'],
+  toro: ['The floor is a red cloth. Do not fall for it.'], joey: ['Feet first, mate. Feet first.'], gumbo: ['Even a bad note is music.'], granny: ['Up you get, sweetie. I\'ve had worse at breakfast.'],
   rusty: ['I\'ve fallen off better things than that, kid. Go again.'], vicky: ['I couldn\'t hear that over how quiet it was. LOUDER!'], knuckles: ['That was almost scary. Almost.'], crumbs: ['The pizza is cold now. I ate it. We can try a new one!'] };
 // people who just stand around in the city: where, and what they say when you roll by
 export const BYSTANDERS = [
